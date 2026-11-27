@@ -1,0 +1,346 @@
+const WA_NUMBER = "201002114412";
+const VODAFONE_CASH_NUMBER = "01002114412";
+const INSTAPAY_NUMBER = "01094000147";
+const TRANSFER_FEE = 5;
+const SUGAR = ["سادة","مظبوط","سكر زيادة"];
+const ICE = ["عادي","بدون ثلج","ثلج زيادة"];
+
+const LIQ = {"ميلك شيك":"#e3c3a0","فرابيه":"#c99b72","موهيتو":"#b9d93a","عصائر":"#f4a53a","مشروبات مثلجة":"#7a4a2b","مياه ومشروبات":"#cfeaf5"};
+const PRODUCT_ART = new Map([
+  ["ميلك شيك|فانيليا", "manus-storage/async-images/VPSmH3t92ZXKeEjyK2yVHZ/image-1.webp"],
+  ["ميلك شيك|شوكولاتة", "manus-storage/async-images/VPSmH3t92ZXKeEjyK2yVHZ/image-2.webp"],
+  ["ميلك شيك|فراولة", "manus-storage/async-images/VPSmH3t92ZXKeEjyK2yVHZ/image-3.webp"],
+  ["ميلك شيك|مانجو", "manus-storage/async-images/VPSmH3t92ZXKeEjyK2yVHZ/image-4.webp"],
+  ["ميلك شيك|أوريو", "manus-storage/async-images/VPSmH3t92ZXKeEjyK2yVHZ/image-5.webp"],
+  ["ميلك شيك|لوتس", "manus-storage/async-images/6yi3O1JMtlFRfEUQJMOEBO/image-1.webp"],
+  ["ميلك شيك|كراميل", "manus-storage/async-images/6yi3O1JMtlFRfEUQJMOEBO/image-2.webp"],
+  ["ميلك شيك|نوتيلا", "manus-storage/async-images/6yi3O1JMtlFRfEUQJMOEBO/image-3.webp"],
+  ["فرابيه|فرابتشيتو", "manus-storage/async-images/6yi3O1JMtlFRfEUQJMOEBO/image-4.webp"],
+  ["فرابيه|فرابيه قهوة", "manus-storage/async-images/6yi3O1JMtlFRfEUQJMOEBO/image-5.webp"],
+  ["فرابيه|فرابيه شوكولاتة", "manus-storage/async-images/jiBb513G47iy5SLxzsAfMQ/image-1.webp"],
+  ["فرابيه|فرابيه كراميل", "manus-storage/async-images/jiBb513G47iy5SLxzsAfMQ/image-2.webp"],
+  ["فرابيه|فرابيه أوريو", "manus-storage/async-images/jiBb513G47iy5SLxzsAfMQ/image-3.webp"],
+  ["فرابيه|فرابيه لوتس", "manus-storage/async-images/jiBb513G47iy5SLxzsAfMQ/image-4.webp"],
+  ["موهيتو|موهيتو كلاسيك", "manus-storage/async-images/jiBb513G47iy5SLxzsAfMQ/image-5.webp"],
+  ["موهيتو|موهيتو بلو بيري", "manus-storage/async-images/U3wDGh6Y4Gxm5F1zhtgvny/image-1.webp"],
+  ["موهيتو|موهيتو فراولة", "manus-storage/async-images/U3wDGh6Y4Gxm5F1zhtgvny/image-2.webp"],
+  ["موهيتو|موهيتو باشون فروت", "manus-storage/async-images/U3wDGh6Y4Gxm5F1zhtgvny/image-3.webp"],
+  ["موهيتو|موهيتو مانجو", "manus-storage/async-images/U3wDGh6Y4Gxm5F1zhtgvny/image-4.webp"],
+  ["موهيتو|موهيتو كيوي", "manus-storage/async-images/U3wDGh6Y4Gxm5F1zhtgvny/image-5.webp"],
+  ["موهيتو|موهيتو ميكس بيري", "manus-storage/async-images/Vjag0PR89NfYzK1X1mx20A/image-1.webp"],
+  ["عصائر|برتقال", "manus-storage/async-images/Vjag0PR89NfYzK1X1mx20A/image-2.webp"],
+  ["عصائر|ليمون", "manus-storage/async-images/Vjag0PR89NfYzK1X1mx20A/image-3.webp"],
+  ["عصائر|ليمون نعناع", "manus-storage/async-images/Vjag0PR89NfYzK1X1mx20A/image-4.webp"],
+  ["عصائر|جوافة", "manus-storage/async-images/Vjag0PR89NfYzK1X1mx20A/image-5.webp"],
+  ["عصائر|فراولة", "manus-storage/async-images/3IswXydCxM7w8QudJpJWqX/image-1.webp"],
+  ["عصائر|مانجو", "manus-storage/async-images/3IswXydCxM7w8QudJpJWqX/image-2.webp"],
+  ["عصائر|موز باللبن", "manus-storage/async-images/3IswXydCxM7w8QudJpJWqX/image-3.webp"],
+  ["عصائر|أفوكادو", "manus-storage/async-images/3IswXydCxM7w8QudJpJWqX/image-4.webp"],
+  ["مشروبات مثلجة|آيس أمريكانو", "manus-storage/async-images/3IswXydCxM7w8QudJpJWqX/image-5.webp"],
+  ["مشروبات مثلجة|آيس لاتيه", "manus-storage/async-images/ERjzCzZ57aJHYihQMgGBPh/image-1.webp"],
+  ["مشروبات مثلجة|آيس موكا", "manus-storage/async-images/ERjzCzZ57aJHYihQMgGBPh/image-2.webp"],
+  ["مشروبات مثلجة|آيس سبانيش لاتيه", "manus-storage/async-images/ERjzCzZ57aJHYihQMgGBPh/image-3.webp"],
+  ["مشروبات مثلجة|آيس كراميل لاتيه", "manus-storage/async-images/ERjzCzZ57aJHYihQMgGBPh/image-4.webp"],
+  ["مشروبات مثلجة|آيس فانيليا لاتيه", "manus-storage/async-images/ERjzCzZ57aJHYihQMgGBPh/image-5.webp"]
+]);
+function productImageFor(product){ return PRODUCT_ART.get(`${product.cat}|${product.name}`) || null; }
+function cupSVG(p){
+  const logo = `<text x="40" y="@Y" text-anchor="middle" font-family="Cairo,sans-serif" font-weight="800" font-size="11"><tspan fill="#e8541a">sas</tspan><tspan fill="@C">coffe</tspan></text>`;
+  if (p.cat==="إسبريسو وقهوة" || p.cat==="مشروبات ساخنة") {
+    return `<svg viewBox="0 0 80 96" class="w-full h-full"><path d="M33 18c-3-4 3-6 0-10M44 18c-3-4 3-6 0-10" stroke="#bbb" stroke-width="2" fill="none" stroke-linecap="round"/><rect x="15" y="20" width="50" height="5" rx="2.5" fill="#111"/><path d="M19 25h42l-1 5H20z" fill="#1b1b1b"/><path d="M19 30h42l-4.5 58a4 4 0 0 1-4 3H27.5a4 4 0 0 1-4-3z" fill="#3a2416"/><path d="M19.4 34h41.2l-.3 3H19.7z" fill="#f26a1b"/><path d="M22.6 80h34.8l-.3 3H22.9z" fill="#f26a1b"/>${logo.replace('@Y',62).replace('@C','#d9d9d9')}<text x="40" y="70" text-anchor="middle" font-size="5" fill="#ddd" font-family="sans-serif">PLAY MODE <tspan fill="#f26a1b">ON ▶</tspan></text></svg>`;
+  }
+  const c = LIQ[p.cat]||"#b9d93a";
+  return `<svg viewBox="0 0 80 96" class="w-full h-full"><path d="M20 22a20 14 0 0 1 40 0z" fill="#fff" fill-opacity=".5" stroke="#9aa" stroke-width="1"/><path d="M26 18c4-5 12-5 16 0M38 16c4-4 10-4 12 1" stroke="#2e9e3a" stroke-width="2.5" fill="none" stroke-linecap="round"/><rect x="15" y="22" width="50" height="4" rx="2" fill="#fff" stroke="#9aa"/><path d="M18 26h44l-5 62a4 4 0 0 1-4 3H27a4 4 0 0 1-4-3z" fill="${c}" fill-opacity=".85" stroke="#9aa" stroke-width="1"/><rect x="29" y="34" width="9" height="9" rx="2" fill="#fff" fill-opacity=".35"/><rect x="42" y="46" width="9" height="9" rx="2" fill="#fff" fill-opacity=".3"/>${logo.replace('@Y',72).replace('@C','#1c1c1c')}<text x="40" y="80" text-anchor="middle" font-size="5" fill="#1c1c1c" font-family="sans-serif">PLAY MODE ON ▶</text></svg>`;
+}
+const products = [];
+let activeCat = "الكل", query = "", cart = [], submittingOrder = false;
+let selectedTransferMethod = null;
+const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[ch]));
+const $ = s => document.querySelector(s);
+const fmt = n => n.toLocaleString("ar-EG") + " ج.م";
+
+function renderFilters(){
+  const cats = ["الكل", ...new Set(products.map(p => p.cat))];
+  $("#filters").innerHTML = cats.map(c =>
+    `<button data-category="${escapeHtml(c)}" class="chip shrink-0 border border-orange-300 bg-white text-stone-700 rounded-full px-4 py-1 text-sm font-semibold ${c===activeCat?'active':''}">${escapeHtml(c)}</button>`).join("");
+}
+$("#filters").addEventListener("click", e => {
+  const button = e.target.closest("[data-category]");
+  if (button) setCat(button.dataset.category);
+});
+function setCat(c){ activeCat=c; renderFilters(); renderProducts(); }
+
+function renderProducts(){
+  const list = products.filter(p => (activeCat==="الكل"||p.cat===activeCat) && p.name.includes(query.trim()));
+  $("#empty").classList.toggle("hidden", list.length>0);
+  $("#grid").innerHTML = list.map(p => {
+    let sel = "";
+    if (p.variants?.length) sel += select(`v${p.id}`, "الفئة", p.variants.map(v=>`${v[0]} – ${v[1]} ج`), p.variants.map((v,i)=>i));
+    if (p.opt==="sugar") sel += select(`o${p.id}`, "السكر", SUGAR);
+    if (p.opt==="ice") sel += select(`o${p.id}`, "الثلج", ICE);
+    const image = productImageFor(p);
+    return `<article class="product-card rounded-2xl flex min-w-0 flex-col">
+      <div class="product-card-media">
+        ${image ? `<img src="${image}" alt="${escapeHtml(p.name)}" loading="lazy" decoding="async">` : `<div class="h-20 w-16">${cupSVG(p)}</div>`}
+      </div>
+      <div class="product-card-content">
+        <div class="flex min-w-0 items-start justify-between gap-2">
+          <div class="min-w-0 flex-1"><h3 class="product-title text-sm font-extrabold text-[#fff3e5] sm:text-base">${escapeHtml(p.name)}</h3><p class="mt-1 text-[10px] text-[#c9b4a1] sm:text-xs">${escapeHtml(p.cat)}</p></div>
+          <span class="product-price" id="pr${p.id}">${p.variants?.length? "من "+Math.min(...p.variants.map(v=>v[1]))+" ج.م" : p.price+" ج.م"}</span>
+        </div>
+        ${sel}
+        <input id="n${p.id}" placeholder="ملاحظات (اختياري)" aria-label="ملاحظات على ${escapeHtml(p.name)}" class="w-full rounded-lg border px-2.5 py-1.5 text-xs bg-white">
+        <button type="button" onclick="addToCart(${p.id})" class="product-add-button w-full py-2 text-sm">أضف للسلة <span aria-hidden="true">＋</span></button>
+      </div>
+    </article>`;
+  }).join("");
+}
+function select(id, label, labels, vals){
+  vals = vals || labels;
+  return `<label class="text-xs text-stone-600">${label}
+    <select id="${id}" class="mt-1 w-full border rounded-lg px-2 py-1.5 bg-white text-sm">
+    ${labels.map((l,i)=>`<option value="${vals[i]}">${escapeHtml(l)}</option>`).join("")}</select></label>`;
+}
+
+function addToCart(pid){
+  const p = products.find(x=>x.id===pid);
+  if (!p) return;
+  let price = p.price, opts = [], variantIndex = null, sugar = null, ice = null;
+  if (p.variants?.length){ variantIndex = +$("#v"+pid).value; const v = p.variants[variantIndex]; price = v[1]; opts.push(`${v[0]} (${v[1]} ج)`); }
+  if (p.opt==="sugar") { sugar = $("#o"+pid).value; opts.push("سكر: "+sugar); }
+  if (p.opt==="ice") { ice = $("#o"+pid).value; opts.push("ثلج: "+ice); }
+  const note = $("#n"+pid).value.trim();
+  if (note) opts.push("ملاحظة: "+note);
+  const safePart = value => encodeURIComponent(value || "").replace(/'/g,"%27");
+  const key = `${p.id}|${variantIndex ?? ""}|${safePart(sugar)}|${safePart(ice)}|${safePart(note)}`;
+  const ex = cart.find(i=>i.key===key);
+  if (ex) ex.qty++; else cart.push({key, productId:p.id, variantIndex, sugar, ice, note, name:p.name, price, opts, qty:1});
+  $("#n"+pid).value = "";
+  renderCart();
+  const b = $("#cartCount"); b.animate([{transform:"scale(1.5)"},{transform:"scale(1)"}],{duration:250});
+}
+function changeQty(key, d){
+  const i = cart.find(x=>x.key===key); if(!i) return;
+  i.qty += d; if (i.qty<=0) cart = cart.filter(x=>x!==i);
+  renderCart();
+}
+const total = () => cart.reduce((s,i)=>s+i.price*i.qty,0);
+
+function renderCart(){
+  $("#cartCount").textContent = cart.reduce((s,i)=>s+i.qty,0).toLocaleString("ar-EG");
+  $("#total").textContent = fmt(total());
+  $("#transferSubtotal").textContent = cart.length ? fmt(total()) : "—";
+  $("#transferTotal").textContent = cart.length ? fmt(total() + TRANSFER_FEE) : "أضف منتجات للسلة أولًا";
+  $("#copyTransferDetailsButton").disabled = cart.length === 0;
+  $("#cartItems").innerHTML = cart.length ? cart.map(i=>`
+    <div class="paper rounded-xl p-3">
+      <div class="flex justify-between font-bold"><span>${escapeHtml(i.name)}</span><span>${fmt(i.price*i.qty)}</span></div>
+      ${i.opts.length?`<p class="text-xs text-stone-500 mt-1">${i.opts.map(escapeHtml).join(" • ")}</p>`:""}
+      <div class="flex items-center gap-3 mt-2">
+        <button onclick="changeQty('${i.key.replace(/'/g,"\\'")}',-1)" class="w-8 h-8 rounded-full bg-stone-200 font-bold">−</button>
+        <span class="font-bold">${i.qty.toLocaleString("ar-EG")}</span>
+        <button onclick="changeQty('${i.key.replace(/'/g,"\\'")}',1)" class="w-8 h-8 rounded-full bg-orange-600 text-white font-bold">+</button>
+      </div>
+    </div>`).join("") : `<p class="text-center text-stone-500 py-10">السلة فارغة ☕</p>`;
+}
+
+function selectTransferMethod(method){
+  const details = $("#transferDetails");
+  const sameMethod = selectedTransferMethod === method && !details.classList.contains("hidden");
+  selectedTransferMethod = sameMethod ? null : method;
+  details.classList.toggle("hidden", sameMethod);
+  for (const [id, key] of [["#vfCashButton", "vodafone"], ["#instaPayButton", "instapay"]]) {
+    $(id).setAttribute("aria-expanded", String(selectedTransferMethod === key));
+  }
+  if (sameMethod) return;
+  const isVodafone = method === "vodafone";
+  $("#transferMethodHeading").textContent = `بيانات التحويل عبر ${isVodafone ? "فودافون كاش" : "إنستاباي"}`;
+  $("#transferAccountLabel").textContent = isVodafone ? "رقم الفرع للتحويل" : "رقم إنستاباي للتحويل";
+  $("#transferAccountNumber").textContent = isVodafone ? VODAFONE_CASH_NUMBER : INSTAPAY_NUMBER;
+  $("#copyTransferDetailsButton").textContent = "نسخ بيانات التحويل";
+}
+
+$("#vfCashButton").addEventListener("click", () => selectTransferMethod("vodafone"));
+$("#instaPayButton").addEventListener("click", () => selectTransferMethod("instapay"));
+
+$("#copyTransferDetailsButton").addEventListener("click", async () => {
+  if (!cart.length || !selectedTransferMethod) return;
+  const subtotal = total();
+  const transferTotal = subtotal + TRANSFER_FEE;
+  const methodName = selectedTransferMethod === "vodafone" ? "فودافون كاش" : "إنستاباي";
+  const accountNumber = selectedTransferMethod === "vodafone" ? VODAFONE_CASH_NUMBER : INSTAPAY_NUMBER;
+  const details = `طريقة التحويل: ${methodName}\nقيمة الطلب: ${subtotal.toLocaleString("ar-EG")} ج.م\nرسوم التحويل: ${TRANSFER_FEE.toLocaleString("ar-EG")} ج.م\nإجمالي التحويل: ${transferTotal.toLocaleString("ar-EG")} ج.م\nرقم التحويل: ${accountNumber}`;
+  try {
+    await navigator.clipboard.writeText(details);
+    const button = $("#copyTransferDetailsButton");
+    button.textContent = "تم نسخ بيانات التحويل";
+    setTimeout(() => { button.textContent = "نسخ بيانات التحويل"; }, 1800);
+  } catch {
+    window.prompt("انسخ بيانات التحويل:", details);
+  }
+});
+
+function toggleCart(open){
+  $("#drawer").classList.toggle("-translate-x-full", !open);
+  $("#overlay").classList.toggle("hidden", !open);
+}
+
+async function sendOrder(){
+  if (submittingOrder) return;
+  const name = $("#cName").value.trim(), phone = $("#cPhone").value.trim(), addr = $("#cAddr").value.trim();
+  if (!cart.length) return alert("السلة فارغة!");
+  if (!name || !phone || !addr) return alert("من فضلك اكتب الاسم والعنوان ورقم الموبايل");
+  submittingOrder = true;
+  const button = $("#sendOrderButton");
+  if (button) { button.disabled = true; button.textContent = "جارٍ تجهيز الطلب…"; }
+  try {
+    const lines = cart.map(i => `• ${i.name} ×${i.qty.toLocaleString("ar-EG")}${i.opts.length ? " (" + i.opts.join("، ") + ")" : ""} — ${fmt(i.price * i.qty)}`);
+    const message = [
+      "🧾 *طلب جديد - SASCOFFE*",
+      `👤 الاسم: ${name}`,
+      `📞 رقم الموبايل: ${phone}`,
+      `📍 العنوان: ${addr}`,
+      "🛒 الطلب:",
+      ...lines,
+      `💰 الإجمالي: ${fmt(total())}`
+    ].join("\n");
+    const whatsappUrl = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(message)}`;
+    cart = [];
+    renderCart();
+    $("#cName").value = ""; $("#cPhone").value = ""; $("#cAddr").value = "";
+    toggleCart(false);
+    const whatsappTab = window.open(whatsappUrl, "_blank");
+    if (whatsappTab) whatsappTab.opener = null;
+    else window.location.assign(whatsappUrl);
+  } finally {
+    submittingOrder = false;
+    if (button) { button.disabled = false; button.textContent = "إرسال الطلب عبر واتساب 📲"; }
+  }
+}
+
+const reservationModal = $("#reservationModal");
+const reservationForm = $("#reservationForm");
+const openReservationBtn = $("#openReservationBtn");
+const reservationStatus = $("#reservationStatus");
+const reservationWhatsAppFallback = $("#reservationWhatsAppFallback");
+let previousBodyOverflow = "";
+
+function closeReservation(){
+  reservationModal.classList.add("hidden");
+  reservationModal.setAttribute("aria-hidden", "true");
+  document.body.style.overflow = previousBodyOverflow;
+  openReservationBtn.focus();
+}
+
+openReservationBtn.addEventListener("click", () => {
+  const now = new Date();
+  const localToday = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  $("#reservationDate").min = localToday;
+  reservationStatus.textContent = "";
+  reservationStatus.classList.add("hidden");
+  reservationWhatsAppFallback.classList.add("hidden");
+  reservationWhatsAppFallback.removeAttribute("href");
+  reservationModal.classList.remove("hidden");
+  reservationModal.setAttribute("aria-hidden", "false");
+  previousBodyOverflow = document.body.style.overflow;
+  document.body.style.overflow = "hidden";
+  $("#reservationName").focus();
+});
+
+$("#closeReservationBtn").addEventListener("click", closeReservation);
+reservationModal.addEventListener("click", event => {
+  if (event.target === reservationModal) closeReservation();
+});
+document.addEventListener("keydown", event => {
+  if (reservationModal.classList.contains("hidden")) return;
+  if (event.key === "Escape") { closeReservation(); return; }
+  if (event.key !== "Tab") return;
+  const focusable = [...reservationModal.querySelectorAll('button:not([disabled]), input:not([disabled]), textarea:not([disabled]), a[href]')]
+    .filter(element => !element.classList.contains("hidden"));
+  const first = focusable[0], last = focusable[focusable.length - 1];
+  if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+  else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+});
+
+reservationForm.addEventListener("submit", event => {
+  event.preventDefault();
+  if (!reservationForm.reportValidity()) return;
+  const fields = new FormData(reservationForm);
+  const name = String(fields.get("name")).trim();
+  const phone = String(fields.get("phone")).trim();
+  const match = String(fields.get("match")).trim();
+  const date = String(fields.get("date")).trim();
+  const time = String(fields.get("time")).trim();
+  const guests = String(fields.get("guests")).trim();
+  const drinks = String(fields.get("drinks")).trim();
+  const notes = String(fields.get("notes") || "").trim();
+  const message = [
+    "🏟️ *طلب حجز لمشاهدة مباراة - SASCOFFE*",
+    `👤 الاسم: ${name}`,
+    `📞 رقم الموبايل: ${phone}`,
+    `⚽ المباراة: ${match}`,
+    `📅 التاريخ: ${date}`,
+    `🕒 الوقت: ${time}`,
+    `👥 عدد الأشخاص: ${guests}`,
+    `☕ المشروبات: ${drinks}`,
+    notes ? `📝 ملاحظات: ${notes}` : ""
+  ].filter(Boolean).join("\n");
+  const whatsappUrl = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(message)}`;
+  reservationWhatsAppFallback.href = whatsappUrl;
+  reservationStatus.classList.remove("hidden");
+  const whatsappTab = window.open(whatsappUrl, "_blank");
+  if (whatsappTab) {
+    whatsappTab.opener = null;
+    reservationStatus.textContent = "اتفتح واتساب برسالة الحجز. ابعتها للفرع، والحجز يتأكد بعد ما يرد عليك.";
+    reservationWhatsAppFallback.classList.add("hidden");
+    reservationForm.reset();
+  } else {
+    reservationStatus.textContent = "المتصفح منع فتح واتساب تلقائيًا. اضغط الزر التالي لإرسال طلبك؛ الحجز يتأكد بعد رد الفرع.";
+    reservationWhatsAppFallback.classList.remove("hidden");
+  }
+});
+
+reservationWhatsAppFallback.addEventListener("click", () => {
+  reservationForm.reset();
+  reservationWhatsAppFallback.classList.add("hidden");
+});
+
+$("#search").addEventListener("input", e => { query = e.target.value; renderProducts(); });
+renderCart();
+fetch("products.json", { headers: { "Accept": "application/json" } })
+  .then(response => { if (!response.ok) throw new Error("catalog unavailable"); return response.json(); })
+  .then(data => {
+    products.splice(0, products.length, ...data.products.filter(p => p.isAvailable).map(p => ({
+      id: p.id, name: p.name, cat: p.category, price: p.price, opt: p.optionType,
+      emoji: p.emoji, variants: (p.variants || []).map(v => [v.label, v.price])
+    })));
+    renderFilters(); renderProducts();
+  })
+  .catch(() => { $("#empty").textContent = "تعذر تحميل قائمة المنتجات حاليًا. حاول تحديث الصفحة."; $("#empty").classList.remove("hidden"); });
+
+/* ===== تثبيت كتطبيق (PWA) ===== */
+let deferredPrompt = null;
+const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+if (!standalone) $("#installBtn").classList.remove("hidden");
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredPrompt = e; });
+window.addEventListener("appinstalled", () => { $("#installBtn").classList.add("hidden"); $("#installBar").classList.add("hidden"); });
+const inApp = /FBAN|FBAV|Instagram|Line\/|Snapchat|TikTok|; wv\)/i.test(navigator.userAgent);
+function dismissBar(){ $("#installBar").classList.add("hidden"); try{ localStorage.setItem("installDismissed", Date.now()); }catch(e){} }
+(function(){
+  if (standalone) return;
+  let d = 0; try{ d = +localStorage.getItem("installDismissed")||0; }catch(e){}
+  if (Date.now()-d < 3*864e5) return;
+  setTimeout(()=>{
+    if (inApp) $("#installBarText").innerHTML = "⚠️ افتح الرابط في <b class='text-orange-400'>Chrome أو Safari</b> من قائمة ⋮ عشان تقدر تثبّت التطبيق";
+    $("#installBar").classList.remove("hidden");
+  }, 2500);
+})();
+function installApp(){
+  if (deferredPrompt){ deferredPrompt.prompt(); deferredPrompt = null; $("#installBar").classList.add("hidden"); return; }
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  $("#installSteps").innerHTML = ios
+    ? `<ol class="list-decimal pr-5"><li>افتح الصفحة من متصفح <b>Safari</b></li><li>اضغط زر المشاركة <b>⬆️</b></li><li>اختار <b>إضافة إلى الشاشة الرئيسية</b></li></ol>`
+    : `<ol class="list-decimal pr-5"><li>افتح الصفحة من <b>Chrome</b></li><li>اضغط القائمة <b>⋮</b> فوق</li><li>اختار <b>تثبيت التطبيق</b> أو <b>إضافة إلى الشاشة الرئيسية</b></li></ol>`;
+  $("#installModal").classList.remove("hidden");
+}
+try { if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(()=>{}); } catch(e){}
