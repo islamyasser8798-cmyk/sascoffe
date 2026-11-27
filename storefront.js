@@ -7,11 +7,11 @@ const ICE = ["عادي","بدون ثلج","ثلج زيادة"];
 
 const LIQ = {"ميلك شيك":"#e3c3a0","فرابيه":"#c99b72","موهيتو":"#b9d93a","عصائر":"#f4a53a","مشروبات مثلجة":"#7a4a2b","مياه ومشروبات":"#cfeaf5"};
 const PRODUCT_ART = new Map([
-  ["ميلك شيك|فانيليا", "manus-storage/async-images/VPSmH3t92ZXKeEjyK2yVHZ/image-1.webp"],
-  ["ميلك شيك|شوكولاتة", "manus-storage/async-images/VPSmH3t92ZXKeEjyK2yVHZ/image-2.webp"],
-  ["ميلك شيك|فراولة", "manus-storage/async-images/VPSmH3t92ZXKeEjyK2yVHZ/image-3.webp"],
-  ["ميلك شيك|مانجو", "manus-storage/async-images/VPSmH3t92ZXKeEjyK2yVHZ/image-4.webp"],
-  ["ميلك شيك|أوريو", "manus-storage/async-images/VPSmH3t92ZXKeEjyK2yVHZ/image-5.webp"],
+  ["ميلك شيك|فانيليا", "manus-storage/gen/ms-vanilla.webp"],
+  ["ميلك شيك|شوكولاتة", "manus-storage/gen/ms-chocolate.webp"],
+  ["ميلك شيك|فراولة", "manus-storage/gen/ms-strawberry.webp"],
+  ["ميلك شيك|مانجو", "manus-storage/gen/ms-mango.webp"],
+  ["ميلك شيك|أوريو", "manus-storage/gen/ms-oreo.webp"],
   ["ميلك شيك|لوتس", "manus-storage/async-images/6yi3O1JMtlFRfEUQJMOEBO/image-1.webp"],
   ["ميلك شيك|كراميل", "manus-storage/async-images/6yi3O1JMtlFRfEUQJMOEBO/image-2.webp"],
   ["ميلك شيك|نوتيلا", "manus-storage/async-images/6yi3O1JMtlFRfEUQJMOEBO/image-3.webp"],
@@ -42,8 +42,34 @@ const PRODUCT_ART = new Map([
   ["مشروبات مثلجة|آيس سبانيش لاتيه", "manus-storage/async-images/ERjzCzZ57aJHYihQMgGBPh/image-3.webp"],
   ["مشروبات مثلجة|آيس كراميل لاتيه", "manus-storage/async-images/ERjzCzZ57aJHYihQMgGBPh/image-4.webp"],
   ["مشروبات مثلجة|آيس فانيليا لاتيه", "manus-storage/async-images/ERjzCzZ57aJHYihQMgGBPh/image-5.webp"]
+,
+  ["مشروبات مثلجة|آيس وايت موكا", "manus-storage/gen/iced-white-mocha.webp"],
+  ["إسبريسو وقهوة|إسبريسو سنجل", "manus-storage/gen/esp-single.webp"],
+  ["إسبريسو وقهوة|إسبريسو دبل", "manus-storage/gen/esp-double.webp"],
+  ["إسبريسو وقهوة|أمريكانو", "manus-storage/gen/americano.webp"],
+  ["إسبريسو وقهوة|كابتشينو", "manus-storage/gen/cappuccino.webp"],
+  ["إسبريسو وقهوة|لاتيه", "manus-storage/gen/latte.webp"],
+  ["إسبريسو وقهوة|موكا", "manus-storage/gen/mocha.webp"],
+  ["إسبريسو وقهوة|فلات وايت", "manus-storage/gen/flat-white.webp"],
+  ["إسبريسو وقهوة|سبانيش لاتيه", "manus-storage/gen/spanish-latte.webp"],
+  ["إسبريسو وقهوة|كراميل ماكياتو", "manus-storage/gen/caramel-macchiato.webp"],
+  ["مشروبات ساخنة|شاي", "manus-storage/gen/tea.webp"],
+  ["مشروبات ساخنة|ينسون / نعناع", "manus-storage/gen/anise-mint.webp"],
+  ["مشروبات ساخنة|صيدلية", "manus-storage/gen/saidalia.webp"],
+  ["مشروبات ساخنة|هوت سيدر", "manus-storage/gen/hot-cider.webp"],
+  ["مشروبات ساخنة|سحلب", "manus-storage/gen/sahlab.webp"],
+  ["مشروبات ساخنة|هوت شوكليت", "manus-storage/gen/hot-chocolate.webp"],
+  ["مشروبات ساخنة|نسكافيه", "manus-storage/gen/nescafe.webp"],
+  ["مشروبات ساخنة|قهوة تركي سنجل", "manus-storage/gen/turkish-single.webp"],
+  ["مشروبات ساخنة|تركي دبل", "manus-storage/gen/turkish-double.webp"],
+  ["مشروبات ساخنة|فرنساوي", "manus-storage/gen/french.webp"],
+  ["مشروبات ساخنة|بندق", "manus-storage/gen/hazelnut.webp"],
+  ["مياه ومشروبات|مياه صغيرة", "manus-storage/gen/water-small.webp"],
+  ["مياه ومشروبات|مياه كبيرة", "manus-storage/gen/water-large.webp"],
+  ["مياه ومشروبات|مشروبات طاقة", "manus-storage/gen/energy-drink.webp"],
+  ["مياه ومشروبات|مياه غازية", "manus-storage/gen/soda.webp"]
 ]);
-function productImageFor(product){ return PRODUCT_ART.get(`${product.cat}|${product.name}`) || null; }
+function productImageFor(product){ const o = PRODUCT_ART.get(`${product.cat}|${product.name}`); return o ? o.replace("/async-images/","/thumbs/") : null; }
 function cupSVG(p){
   const logo = `<text x="40" y="@Y" text-anchor="middle" font-family="Cairo,sans-serif" font-weight="800" font-size="11"><tspan fill="#e8541a">sas</tspan><tspan fill="@C">coffe</tspan></text>`;
   if (p.cat==="إسبريسو وقهوة" || p.cat==="مشروبات ساخنة") {
@@ -55,6 +81,20 @@ function cupSVG(p){
 const products = [];
 let activeCat = "الكل", query = "", cart = [], submittingOrder = false;
 let selectedTransferMethod = null;
+const store = { get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} } };
+let orderType = store.get("sasc_ordertype") || "delivery";
+try { cart = JSON.parse(store.get("sasc_cart") || "[]"); if (!Array.isArray(cart)) cart = []; } catch(e) { cart = []; }
+function saveCart(){ store.set("sasc_cart", JSON.stringify(cart)); }
+function saveCustomer(){ store.set("sasc_customer", JSON.stringify({ name: $("#cName").value, phone: $("#cPhone").value, addr: $("#cAddr").value })); }
+function clearCart(){ if (!cart.length) return; cart = []; saveCart(); renderCart(); }
+function setOrderType(t){
+  orderType = t === "pickup" ? "pickup" : "delivery";
+  store.set("sasc_ordertype", orderType);
+  const isDelivery = orderType === "delivery";
+  $("#otDelivery").classList.toggle("active", isDelivery);
+  $("#otPickup").classList.toggle("active", !isDelivery);
+  $("#cAddr").placeholder = isDelivery ? "العنوان بالتفصيل" : "رقم الطاولة أو ملاحظة للفرع (اختياري)";
+}
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[ch]));
 const $ = s => document.querySelector(s);
 const fmt = n => n.toLocaleString("ar-EG") + " ج.م";
@@ -116,12 +156,14 @@ function addToCart(pid){
   const ex = cart.find(i=>i.key===key);
   if (ex) ex.qty++; else cart.push({key, productId:p.id, variantIndex, sugar, ice, note, name:p.name, price, opts, qty:1});
   $("#n"+pid).value = "";
+  saveCart();
   renderCart();
   const b = $("#cartCount"); b.animate([{transform:"scale(1.5)"},{transform:"scale(1)"}],{duration:250});
 }
 function changeQty(key, d){
   const i = cart.find(x=>x.key===key); if(!i) return;
   i.qty += d; if (i.qty<=0) cart = cart.filter(x=>x!==i);
+  saveCart();
   renderCart();
 }
 const total = () => cart.reduce((s,i)=>s+i.price*i.qty,0);
@@ -189,25 +231,35 @@ async function sendOrder(){
   if (submittingOrder) return;
   const name = $("#cName").value.trim(), phone = $("#cPhone").value.trim(), addr = $("#cAddr").value.trim();
   if (!cart.length) return alert("السلة فارغة!");
-  if (!name || !phone || !addr) return alert("من فضلك اكتب الاسم والعنوان ورقم الموبايل");
+  if (!name || !phone) return alert("من فضلك اكتب الاسم ورقم الموبايل");
+  if (orderType === "delivery" && !addr) return alert("من فضلك اكتب العنوان بالتفصيل");
+  const phoneDigits = phone.replace(/[\s\-()]/g, "");
+  if (!/^(?:\+?20)?1[0125]\d{8}$/.test(phoneDigits)) return alert("اكتب رقم موبايل صحيح (11 رقم يبدأ بـ 01)");
   submittingOrder = true;
   const button = $("#sendOrderButton");
   if (button) { button.disabled = true; button.textContent = "جارٍ تجهيز الطلب…"; }
   try {
     const lines = cart.map(i => `• ${i.name} ×${i.qty.toLocaleString("ar-EG")}${i.opts.length ? " (" + i.opts.join("، ") + ")" : ""} — ${fmt(i.price * i.qty)}`);
+    let payment = "الدفع عند الاستلام";
+    if (selectedTransferMethod === "vodafone") payment = `فودافون كاش (تحويل ${fmt(total() + TRANSFER_FEE)} شامل رسوم التحويل)`;
+    else if (selectedTransferMethod === "instapay") payment = `إنستاباي (تحويل ${fmt(total() + TRANSFER_FEE)} شامل رسوم التحويل)`;
+    const time = new Date().toLocaleString("ar-EG", { day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
     const message = [
       "🧾 *طلب جديد - SASCOFFE*",
       `👤 الاسم: ${name}`,
       `📞 رقم الموبايل: ${phone}`,
-      `📍 العنوان: ${addr}`,
+      orderType === "delivery" ? "🛵 نوع الطلب: توصيل" : "🏪 نوع الطلب: استلام من الفرع",
+      addr ? (orderType === "delivery" ? `📍 العنوان: ${addr}` : `📍 طاولة/ملاحظة: ${addr}`) : "",
+      `💳 الدفع: ${payment}`,
       "🛒 الطلب:",
       ...lines,
-      `💰 الإجمالي: ${fmt(total())}`
-    ].join("\n");
+      `💰 الإجمالي: ${fmt(total())}`,
+      `🕐 وقت الطلب: ${time}`
+    ].filter(Boolean).join("\n");
     const whatsappUrl = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(message)}`;
     cart = [];
+    saveCart();
     renderCart();
-    $("#cName").value = ""; $("#cPhone").value = ""; $("#cAddr").value = "";
     toggleCart(false);
     const whatsappTab = window.open(whatsappUrl, "_blank");
     if (whatsappTab) whatsappTab.opener = null;
@@ -306,6 +358,9 @@ reservationWhatsAppFallback.addEventListener("click", () => {
 });
 
 $("#search").addEventListener("input", e => { query = e.target.value; renderProducts(); });
+try { const c = JSON.parse(store.get("sasc_customer") || "{}"); if (c.name) $("#cName").value = c.name; if (c.phone) $("#cPhone").value = c.phone; if (c.addr) $("#cAddr").value = c.addr; } catch(e) {}
+["#cName", "#cPhone", "#cAddr"].forEach(sel => $(sel).addEventListener("input", saveCustomer));
+setOrderType(orderType);
 renderCart();
 fetch("products.json", { headers: { "Accept": "application/json" } })
   .then(response => { if (!response.ok) throw new Error("catalog unavailable"); return response.json(); })
@@ -317,6 +372,25 @@ fetch("products.json", { headers: { "Accept": "application/json" } })
     renderFilters(); renderProducts();
   })
   .catch(() => { $("#empty").textContent = "تعذر تحميل قائمة المنتجات حاليًا. حاول تحديث الصفحة."; $("#empty").classList.remove("hidden"); });
+
+/* ===== فيديوهات الإعلانات ===== */
+const adVideos = [...document.querySelectorAll(".ad-video")];
+if ("IntersectionObserver" in window) {
+  const adObserver = new IntersectionObserver(entries => {
+    entries.forEach(en => {
+      const v = en.target;
+      if (en.isIntersecting) { v.preload = "auto"; if (v.muted) v.play().catch(() => {}); }
+      else v.pause();
+    });
+  }, { threshold: 0.35 });
+  adVideos.forEach(v => adObserver.observe(v));
+}
+adVideos.forEach(v => v.addEventListener("click", () => {
+  if (v.muted) {
+    adVideos.forEach(o => { if (o !== v) o.muted = true; });
+    v.muted = false; v.currentTime = 0; v.play().catch(() => {});
+  } else { v.muted = true; }
+}));
 
 /* ===== تثبيت كتطبيق (PWA) ===== */
 let deferredPrompt = null;

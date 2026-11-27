@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://islamyasser8798-cmyk.github.io/sascoffe/sitemap.xml

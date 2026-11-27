@@ -1,5 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Generating image…">
-  <rect width="1024" height="1024" fill="#0f172a"/>
-  <circle cx="512" cy="414.4" r="41" fill="none" stroke="#94a3b8" stroke-width="8" stroke-dasharray="184 61" stroke-linecap="round"><animateTransform attributeName="transform" type="rotate" from="0 512 414.4" to="360 512 414.4" dur="1s" repeatCount="indefinite"/></circle>
-  <text x="512" y="542.5" font-size="61" text-anchor="middle" fill="#e2e8f0" font-family="sans-serif" font-weight="600">Generating image…</text>
-</svg>
