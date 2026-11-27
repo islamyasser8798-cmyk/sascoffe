@@ -1,4 +1,4 @@
-const C="sascoffe-v5";
+const C="sascoffe-v6";
 const BASE=new URL("./",self.location.href).pathname;
 const FILES=["./","./storefront.js","./products.json","./icon-192.png","./icon-512.png","./icon-maskable-192.png","./icon-maskable-512.png","./apple-touch-icon.png","./share.png","./banner.jpg"];
 const CACHEABLE=new Set(FILES.map(file=>new URL(file,self.location.href).pathname));
