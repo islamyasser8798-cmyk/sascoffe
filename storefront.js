@@ -234,7 +234,7 @@ async function sendOrder(){
   if (!name || !phone) return alert("من فضلك اكتب الاسم ورقم الموبايل");
   if (orderType === "delivery" && !addr) return alert("من فضلك اكتب العنوان بالتفصيل");
   const phoneDigits = phone.replace(/[\s\-()]/g, "");
-  if (!/^(?:\+?20)?1[0125]\d{8}$/.test(phoneDigits)) return alert("اكتب رقم موبايل صحيح (11 رقم يبدأ بـ 01)");
+  if (!/^(?:\+?20)?0?1[0125]\d{8}$/.test(phoneDigits)) return alert("اكتب رقم موبايل صحيح (11 رقم يبدأ بـ 01)");
   submittingOrder = true;
   const button = $("#sendOrderButton");
   if (button) { button.disabled = true; button.textContent = "جارٍ تجهيز الطلب…"; }
