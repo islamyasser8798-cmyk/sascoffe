@@ -492,3 +492,6 @@ function installApp(){
   $("#installModal").classList.remove("hidden");
 }
 try { if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(()=>{}); } catch(e){}
+
+// Juice cup branding overrides: keep Manus originals untouched, use locally branded images.
+[["عصائر|برتقال","assets/juice/orange.webp"],["عصائر|ليمون","assets/juice/lemon.webp"],["عصائر|ليمون نعناع","assets/juice/lemon-mint.webp"],["عصائر|جوافة","assets/juice/guava.webp"],["عصائر|فراولة","assets/juice/strawberry.webp"],["عصائر|مانجو","assets/juice/mango.webp"],["عصائر|موز باللبن","assets/juice/banana-milk.webp"],["عصائر|أفوكادو","assets/juice/avocado.webp"]].forEach(([k,v])=>PRODUCT_ART.set(k,v));
