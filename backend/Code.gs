@@ -4,7 +4,8 @@
  * What changed in v2 (approved by Islam, Nov 29 2026):
  *  - Points are awarded ONLY when staff confirms an order:
  *    staff sets the "status" column of the order row to "تم"
- *    in the Orders sheet, and the onEdit trigger awards the points.
+ *    in the Orders sheet, and the on-edit trigger awards the points.
+ *    (installable trigger: run installTrigger once from the editor)
  *  - Rewards are given ONLY by staff: staff adds a row in the
  *    Redemptions sheet with the customer phone and the reward;
  *    points are deducted automatically if the balance covers it.
@@ -129,8 +130,8 @@ function resolveReward_(input) {
   return null;
 }
 
-/***** Staff trigger: runs on manual edits in the spreadsheet only *****/
-function onEdit(e) {
+/***** Staff trigger: installable "on edit" trigger on the spreadsheet *****/
+function onSpreadsheetEdit(e) {
   if (!e || !e.range || !e.source) return;
   if (e.range.getNumRows() !== 1 || e.range.getNumColumns() !== 1) return;
   var sh = e.range.getSheet();
@@ -224,6 +225,14 @@ function doPost(e) {
   }
 }
 
+// Run once manually from the editor (select installTrigger -> Run) to install the staff on-edit trigger.
+function installTrigger() {
+  var ss = ss_();
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === "onSpreadsheetEdit") ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger("onSpreadsheetEdit").forSpreadsheet(ss).onEdit().create();
+}
 // Run once manually from the editor (select function -> Run) to wipe test data and restart numbering at 100.
 function resetForLaunch() {
   var ss = ss_();
