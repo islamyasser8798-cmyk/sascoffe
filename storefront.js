@@ -2,6 +2,26 @@ const WA_NUMBER = "201002114412";
 const VODAFONE_CASH_NUMBER = "01002114412";
 const INSTAPAY_NUMBER = "01094000147";
 const TRANSFER_FEE = 5;
+const BACKEND_URL = "https://script.google.com/macros/s/AKfycbwWUwHmEgfkv-qx6eW2KZYKD6yfB_Hb14cX1ADDUPMWAZ6P0-6x58BQK0EfI_rKozn6/exec";
+const REWARDS = [
+  { id: "discount10", cost: 50,  label: "خصم 10% على الطلب", emoji: "🔟" },
+  { id: "freeDrink",  cost: 100, label: "مشروب مجاني",       emoji: "🥤" },
+  { id: "gift",       cost: 200, label: "هدية من الكافيه",   emoji: "🎁" }
+];
+let activeReward = null; // {id, code, label} — redeemed this session, applied to the next order
+function normalizePhone(p){ let d = String(p||"").replace(/\D/g,""); if (d.startsWith("20") && d.length === 12) d = d.slice(2); if (d.length === 10 && d[0] === "1") d = "0" + d; return d; }
+async function backendPost(payload, timeoutMs){
+  const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), timeoutMs || 8000);
+  try { const r = await fetch(BACKEND_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload), signal: ctrl.signal }); return await r.json(); }
+  finally { clearTimeout(t); }
+}
+async function backendGet(params, timeoutMs){
+  const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), timeoutMs || 8000);
+  try { const r = await fetch(BACKEND_URL + "?" + new URLSearchParams(params), { signal: ctrl.signal }); return await r.json(); }
+  finally { clearTimeout(t); }
+}
+const discountAmount = () => (activeReward && activeReward.id === "discount10") ? Math.round(total() * 0.10) : 0;
+const grandTotal = () => total() - discountAmount();
 const SUGAR = ["سادة","مظبوط","سكر زيادة"];
 const ICE = ["عادي","بدون ثلج","ثلج زيادة"];
 
@@ -170,9 +190,16 @@ const total = () => cart.reduce((s,i)=>s+i.price*i.qty,0);
 
 function renderCart(){
   $("#cartCount").textContent = cart.reduce((s,i)=>s+i.qty,0).toLocaleString("ar-EG");
-  $("#total").textContent = fmt(total());
-  $("#transferSubtotal").textContent = cart.length ? fmt(total()) : "—";
-  $("#transferTotal").textContent = cart.length ? fmt(total() + TRANSFER_FEE) : "أضف منتجات للسلة أولًا";
+  $("#total").textContent = fmt(grandTotal());
+  const dRow = $("#discountRow");
+  if (dRow) {
+    const d = discountAmount();
+    dRow.classList.toggle("hidden", !(activeReward && d > 0));
+    dRow.classList.toggle("flex", !!(activeReward && d > 0));
+    if (activeReward) { $("#discountLabel").textContent = activeReward.label + " (كود " + activeReward.code + ")"; $("#discountValue").textContent = d > 0 ? "-" + fmt(d) : "يُطبَّق عند الفرع"; }
+  }
+  $("#transferSubtotal").textContent = cart.length ? fmt(grandTotal()) : "—";
+  $("#transferTotal").textContent = cart.length ? fmt(grandTotal() + TRANSFER_FEE) : "أضف منتجات للسلة أولًا";
   $("#copyTransferDetailsButton").disabled = cart.length === 0;
   $("#cartItems").innerHTML = cart.length ? cart.map(i=>`
     <div class="paper rounded-xl p-3">
@@ -239,13 +266,19 @@ async function sendOrder(){
   const button = $("#sendOrderButton");
   if (button) { button.disabled = true; button.textContent = "جارٍ تجهيز الطلب…"; }
   try {
+    let orderInfo = null;
+    try {
+      const res = await backendPost({ action: "newOrder", phone: normalizePhone(phone), name, total: grandTotal(), rewardCode: activeReward ? activeReward.code : "" });
+      if (res && res.ok) orderInfo = res;
+    } catch (e) { orderInfo = null; } // backend down: the order still goes through WhatsApp without a number
     const lines = cart.map(i => `• ${i.name} ×${i.qty.toLocaleString("ar-EG")}${i.opts.length ? " (" + i.opts.join("، ") + ")" : ""} — ${fmt(i.price * i.qty)}`);
     let payment = "الدفع عند الاستلام";
-    if (selectedTransferMethod === "vodafone") payment = `فودافون كاش (تحويل ${fmt(total() + TRANSFER_FEE)} شامل رسوم التحويل)`;
-    else if (selectedTransferMethod === "instapay") payment = `إنستاباي (تحويل ${fmt(total() + TRANSFER_FEE)} شامل رسوم التحويل)`;
+    if (selectedTransferMethod === "vodafone") payment = `فودافون كاش (تحويل ${fmt(grandTotal() + TRANSFER_FEE)} شامل رسوم التحويل)`;
+    else if (selectedTransferMethod === "instapay") payment = `إنستاباي (تحويل ${fmt(grandTotal() + TRANSFER_FEE)} شامل رسوم التحويل)`;
     const time = new Date().toLocaleString("ar-EG", { day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
     const message = [
       "🧾 *طلب جديد - SASCOFFE*",
+      orderInfo ? `🔢 رقم الطلب: #${orderInfo.orderNumber}` : "",
       `👤 الاسم: ${name}`,
       `📞 رقم الموبايل: ${phone}`,
       orderType === "delivery" ? "🛵 نوع الطلب: توصيل" : "🏪 نوع الطلب: استلام من الفرع",
@@ -253,7 +286,9 @@ async function sendOrder(){
       `💳 الدفع: ${payment}`,
       "🛒 الطلب:",
       ...lines,
-      `💰 الإجمالي: ${fmt(total())}`,
+      activeReward && discountAmount() > 0 ? `🎁 ${activeReward.label}: -${fmt(discountAmount())} (كود ${activeReward.code})` : (activeReward ? `🎁 مكافأة: ${activeReward.label} (كود ${activeReward.code})` : ""),
+      `💰 الإجمالي: ${fmt(grandTotal())}`,
+      orderInfo ? `⭐ رصيد نقاط الولاء بعد الطلب: ${orderInfo.points.toLocaleString("ar-EG")} نقطة` : "",
       `🕐 وقت الطلب: ${time}`
     ].filter(Boolean).join("\n");
     const whatsappUrl = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(message)}`;
@@ -264,9 +299,48 @@ async function sendOrder(){
     const whatsappTab = window.open(whatsappUrl, "_blank");
     if (whatsappTab) whatsappTab.opener = null;
     else window.location.assign(whatsappUrl);
+    activeReward = null;
+    if (orderInfo) alert(`✅ اتسجل طلبك رقم #${orderInfo.orderNumber}\n⭐ نقاطك الحالية: ${orderInfo.points.toLocaleString("ar-EG")} نقطة\n(50 نقطة = خصم 10% • 100 = مشروب مجاني • 200 = هدية)`);
   } finally {
     submittingOrder = false;
     if (button) { button.disabled = false; button.textContent = "إرسال الطلب عبر واتساب 📲"; }
+  }
+}
+
+async function checkPoints(){
+  const phone = normalizePhone($("#cPhone").value);
+  if (!/^01[0125]\d{8}$/.test(phone)) return alert("اكتب رقم موبايلك الصحيح في خانة رقم الموبايل الأول");
+  const box = $("#loyaltyResult");
+  box.classList.remove("hidden");
+  box.innerHTML = '<p class="text-stone-500">⏳ بنجيب نقاطك…</p>';
+  let data = null;
+  try { data = await backendGet({ action: "points", phone }); } catch (e) { data = null; }
+  if (!data || !data.ok) { box.innerHTML = '<p class="text-stone-500">نظام النقاط مش متاح دلوقتي — جرب بعد شوية. طلبك هيشتغل عادي.</p>'; return; }
+  const rows = REWARDS.map(r => {
+    const can = data.points >= r.cost && !(activeReward && activeReward.id === r.id);
+    const used = activeReward && activeReward.id === r.id;
+    return `<div class="flex items-center justify-between gap-2 bg-white rounded-lg px-2 py-1.5 border border-stone-200">
+      <span class="text-xs font-bold">${r.emoji} ${r.label} <span class="text-stone-500 font-normal">(${r.cost.toLocaleString("ar-EG")} نقطة)</span></span>
+      ${used ? '<span class="text-xs text-green-700 font-bold">✅ هتتطبق على طلبك</span>'
+             : `<button type="button" onclick="redeemReward('${r.id}')" ${can ? "" : "disabled"} class="text-xs font-bold rounded-full px-3 py-1 ${can ? "bg-orange-600 text-white" : "bg-stone-200 text-stone-400"}">استبدال</button>`}
+    </div>`;
+  }).join("");
+  box.innerHTML = `<p class="font-extrabold">⭐ رصيدك: ${Number(data.points).toLocaleString("ar-EG")} نقطة</p>` + rows;
+}
+
+async function redeemReward(id){
+  const phone = normalizePhone($("#cPhone").value);
+  const r = REWARDS.find(x => x.id === id);
+  if (!r) return;
+  if (!confirm(`استبدال ${r.cost} نقطة مقابل: ${r.label}؟`)) return;
+  let data = null;
+  try { data = await backendPost({ action: "redeem", phone, reward: id }); } catch (e) { data = null; }
+  if (data && data.ok) {
+    activeReward = { id, code: data.code, label: data.label || r.label };
+    renderCart();
+    checkPoints();
+  } else {
+    alert(data && data.error === "not_enough_points" ? "نقاطك مش كفاية للمكافأة دي" : "نظام النقاط مش متاح دلوقتي — جرب بعد شوية.");
   }
 }
 
