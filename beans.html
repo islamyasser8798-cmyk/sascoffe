@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>بن SASCOFFE | بن محمص طازج بالتوصيل</title>
+<meta name="description" content="متجر بن SASCOFFE: بن سادة وبن محوج، تحميص فاتح ووسط وغامق، ربع ونص وكيلو، توصيل أو استلام من الفرع.">
+<meta name="theme-color" content="#1a120c">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<style>
+  *{box-sizing:border-box}
+  body{font-family:'Cairo',sans-serif;background:#100c09;color:#f5eee7;color-scheme:dark;margin:0}
+  .panel{background:#211811;border:1px solid #4a3729}
+  .chip{background:#211811;color:#f5eee7;border:1px solid #6b4c37;border-radius:999px;font-weight:700;transition:.16s}
+  .chip.active{background:#f26a1b;color:#fff;border-color:#f26a1b}
+  .card{position:relative;overflow:hidden;border:1px solid #60442f;border-bottom:3px solid #382416;border-radius:1rem;
+    background:linear-gradient(155deg,#2b1c12 0%,#1b130e 72%);box-shadow:0 12px 24px rgba(0,0,0,.3),inset 0 1px rgba(255,255,255,.08);
+    display:flex;flex-direction:column;transition:border-color .2s,box-shadow .2s}
+  .card:hover{border-color:#f26a1b;box-shadow:0 18px 30px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.12)}
+  .card-media{aspect-ratio:3/4;background:radial-gradient(ellipse at 50% 78%,rgba(242,106,27,.14),transparent 62%),linear-gradient(145deg,#332216,#20160f);overflow:hidden}
+  .card-media img{width:100%;height:100%;object-fit:cover;object-position:center 28%;display:block}
+  .price-pill{width:max-content;border:1px solid rgba(242,106,27,.3);border-radius:999px;background:rgba(242,106,27,.12);
+    padding:.12rem .55rem;color:#ff9a57;font-size:.85rem;font-weight:800;white-space:nowrap}
+  .btn-primary{min-height:44px;border:0;border-bottom:3px solid #b7470e;border-radius:.8rem;background:#f26a1b;color:#fff;font-weight:800;
+    box-shadow:0 7px 14px rgba(242,106,27,.24);transition:transform .15s,background .15s}
+  .btn-primary:hover{background:#ff7b2d}
+  .btn-primary:active{transform:translateY(2px);border-bottom-width:1px}
+  .btn-primary:disabled{opacity:.6}
+  .sheet{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.65);display:none;align-items:flex-end;justify-content:center;padding:0}
+  .sheet.open{display:flex}
+  .sheet-inner{background:#211811;border:1px solid #4a3729;border-bottom:0;border-radius:1.1rem 1.1rem 0 0;width:100%;max-width:520px;
+    max-height:92vh;overflow-y:auto;padding:1rem 1rem calc(1rem + env(safe-area-inset-bottom,0px));animation:up .22s ease}
+  @keyframes up{from{transform:translateY(14px);opacity:.6}to{transform:none;opacity:1}}
+  .drawer{position:fixed;top:0;bottom:0;left:0;width:100%;max-width:440px;background:#18120e;border-right:1px solid #4a3729;z-index:80;
+    display:flex;flex-direction:column;transform:translateX(-102%);transition:transform .3s}
+  .drawer.open{transform:none}
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:75;display:none}
+  .overlay.open{display:block}
+  .qty{display:inline-flex;align-items:center;gap:.5rem;border:1px solid #6b4c37;border-radius:999px;background:#1b130e;padding:.15rem .35rem}
+  .qty button{width:1.9rem;height:1.9rem;border-radius:999px;background:#2b1c12;color:#f5eee7;font-weight:900;border:1px solid #6b4c37}
+  input,textarea,select{background:#211811;color:#f5eee7;border:1px solid #6b4c37;border-radius:.6rem;padding:.6rem .7rem;width:100%}
+  input::placeholder,textarea::placeholder{color:#b8a99a;opacity:1}
+  .toast{position:fixed;left:50%;transform:translate(-50%,20px);bottom:1.2rem;background:#f26a1b;color:#fff;font-weight:800;
+    padding:.7rem 1.1rem;border-radius:999px;z-index:95;opacity:0;pointer-events:none;transition:.25s;box-shadow:0 10px 24px rgba(0,0,0,.4)}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .no-scroll::-webkit-scrollbar{display:none}
+  .dot{width:9px;height:9px;border-radius:50%;border:1px solid rgba(255,255,255,.3);display:inline-block}
+  .dot.on{background:#f26a1b;border-color:#f26a1b}
+  .bag-row img{filter:drop-shadow(0 18px 24px rgba(0,0,0,.55))}
+  .method{display:flex;align-items:center;gap:.55rem;border:1px solid #60442f;border-radius:.75rem;background:#211811;padding:.5rem .6rem;text-align:right}
+  .method[aria-expanded="true"]{border-color:#e60000;background:#321919}
+  .detail{background:#fffaf5;color:#352519;border-radius:.75rem;padding:.7rem;border:1px solid #68452d}
+  @media(max-width:420px){.price-pill{font-size:.78rem}}
+</style>
+</head>
+<body>
+
+<header class="sticky top-0 z-30 bg-[#1a120c] text-white shadow-lg" style="padding-top:env(safe-area-inset-top,0px)">
+  <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+    <a href="./" aria-label="رجوع للمنيو" class="flex items-center gap-2">
+      <img src="logo-3d.jpg" alt="SASCOFFE - PLAY MODE ON" class="h-11 w-auto rounded-lg" style="mix-blend-mode:lighten">
+    </a>
+    <div class="flex items-center gap-2">
+      <a href="./" class="bg-white/10 hover:bg-white/20 text-white text-xs font-bold rounded-full px-3 h-10 flex items-center">☕ المنيو</a>
+      <button id="cartBtn" onclick="toggleCart(true)" class="relative bg-orange-600 hover:bg-orange-700 rounded-full w-12 h-12 text-2xl flex items-center justify-center" aria-label="سلة البن">
+        🛍️
+        <span id="cartCount" class="absolute -top-1 -left-1 bg-white text-orange-700 text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">0</span>
+      </button>
+    </div>
+  </div>
+  <div class="max-w-5xl mx-auto px-4 pb-3 text-xs text-stone-400 flex items-center gap-2">
+    <span class="text-orange-400 font-extrabold">بن SASCOFFE</span>
+    <span>•</span>
+    <span>محمص طازج • توصيل واستلام</span>
+  </div>
+</header>
+
+<main class="max-w-5xl mx-auto px-4 pb-24">
+
+  <section class="mt-3 relative rounded-2xl overflow-hidden border border-[#4a3729] bg-[radial-gradient(ellipse_at_50%_20%,#3a2416_0%,#170f0a_70%)]">
+    <div class="p-4 sm:p-6 grid sm:grid-cols-[1.1fr_.9fr] gap-4 items-center">
+      <div>
+        <p class="text-orange-400 font-extrabold text-xs tracking-widest">PLAY MODE ON ▶</p>
+        <h1 class="text-2xl sm:text-3xl font-extrabold mt-1 leading-tight">بن محمص طازج من <span class="text-orange-400">SASCOFFE</span></h1>
+        <p class="text-stone-300 text-sm mt-2 leading-6">سادة ومحوج، تحميص فاتح ووسط وغامق، وتختار تطحنه على مزاجك أو تاخده حبوب كاملة.</p>
+        <div class="flex flex-wrap gap-2 mt-3 text-[11px] font-bold">
+          <span class="panel rounded-full px-3 py-1 text-orange-300">🌱 ربع كيلو من 350 ج.م</span>
+          <span class="panel rounded-full px-3 py-1 text-orange-300">🛵 توصيل للبيت</span>
+          <span class="panel rounded-full px-3 py-1 text-orange-300">🏪 استلام من الفرع</span>
+        </div>
+      </div>
+      <div class="bag-row flex items-end justify-center gap-2">
+        <img src="beans-plain-light.jpg" alt="كيس بن سادة فاتح SASCOFFE" style="height:118px;width:auto" class="rounded-lg">
+        <img src="beans-spiced-medium.jpg" alt="كيس بن محوج وسط SASCOFFE" style="height:158px;width:auto" class="rounded-lg">
+        <img src="beans-plain-dark.jpg" alt="كيس بن سادة غامق SASCOFFE" style="height:118px;width:auto" class="rounded-lg">
+      </div>
+    </div>
+  </section>
+
+  <div class="grid grid-cols-3 gap-2 mt-3 text-center">
+    <div class="panel rounded-xl px-2 py-2.5"><div class="text-lg">🔥</div><p class="text-[11px] font-extrabold text-orange-300 mt-0.5">تحميص طازج</p><p class="text-[10px] text-stone-500 leading-4">بيتحمص بعد طلبك</p></div>
+    <div class="panel rounded-xl px-2 py-2.5"><div class="text-lg">⚙️</div><p class="text-[11px] font-extrabold text-orange-300 mt-0.5">طحن حسب طلبك</p><p class="text-[10px] text-stone-500 leading-4">تركي • فلتر • إسبريسو</p></div>
+    <div class="panel rounded-xl px-2 py-2.5"><div class="text-lg">⭐</div><p class="text-[11px] font-extrabold text-orange-300 mt-0.5">نقاط ولاء</p><p class="text-[10px] text-stone-500 leading-4">10 نقاط لكل طلب</p></div>
+  </div>
+
+  <div id="filters" class="flex gap-2 overflow-x-auto no-scroll mt-4 pb-1"></div>
+  <div id="grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-3"></div>
+
+  <section class="panel rounded-2xl mt-6 p-4">
+    <h2 class="font-extrabold text-orange-300 text-sm">إزاي بنحمص وبنطحن؟</h2>
+    <ul class="mt-2 space-y-2 text-sm text-stone-300 leading-6">
+      <li>• <b class="text-orange-200">سادة</b>: بن محمص على أصوله من غير أي إضافات — طعم البن صافي.</li>
+      <li>• <b class="text-orange-200">محوج</b>: بن بمحوجات مصرية (حبهان وقرنفل) على الطريقة اللي بنعملها في الفرع.</li>
+      <li>• <b class="text-orange-200">التحميص</b>: فاتح (حموضة أعلى وطعم أخف)، وسط (متوازن)، غامق (طعم قوي ومرارة بسيطة).</li>
+      <li>• <b class="text-orange-200">الطحن</b>: حبوب كاملة، تركي، فلتر، إسبريسو، أو موكا بوت.</li>
+    </ul>
+  </section>
+</main>
+
+<!-- product sheet -->
+<div id="sheet" class="sheet" onclick="if(event.target===this)closeSheet()">
+  <div class="sheet-inner" id="sheetInner"></div>
+</div>
+
+<!-- cart -->
+<div id="overlay" class="overlay" onclick="toggleCart(false)"></div>
+<aside id="drawer" class="drawer" aria-label="سلة البن">
+  <div class="flex items-center justify-between p-4 border-b border-[#4a3729]">
+    <h2 class="font-extrabold text-lg">🛍️ سلة البن</h2>
+    <button onclick="toggleCart(false)" class="w-9 h-9 rounded-full bg-[#2b1c12] border border-[#6b4c37] text-lg" aria-label="إغلاق">✕</button>
+  </div>
+  <div id="cartItems" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
+  <div class="p-4 border-t border-[#4a3729] space-y-3 bg-[#211811]">
+    <div class="flex justify-between font-extrabold text-lg"><span>الإجمالي</span><span id="total">0 ج.م</span></div>
+    <div class="flex gap-2">
+      <button id="otDelivery" type="button" onclick="setOrderType('delivery')" class="chip active flex-1 px-3 py-2 text-sm">🛵 توصيل</button>
+      <button id="otPickup" type="button" onclick="setOrderType('pickup')" class="chip flex-1 px-3 py-2 text-sm">🏪 استلام</button>
+    </div>
+    <input id="cName" placeholder="الاسم" autocomplete="name">
+    <input id="cPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="رقم الموبايل">
+    <textarea id="cAddr" rows="2" placeholder="العنوان بالتفصيل" autocomplete="street-address"></textarea>
+    <div class="rounded-xl border border-[#4a3729] bg-[linear-gradient(145deg,rgba(61,42,28,.7),rgba(32,22,15,.85))] p-2.5 space-y-2">
+      <h3 class="text-xs font-extrabold text-orange-200">وسائل الدفع</h3>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="vfCashButton" type="button" class="method" onclick="selectTransferMethod('vodafone')" aria-expanded="false">
+          <span class="text-[10px] font-extrabold leading-tight">فودافون كاش</span>
+        </button>
+        <button id="instaPayButton" type="button" class="method" onclick="selectTransferMethod('instapay')" aria-expanded="false">
+          <span class="text-[10px] font-extrabold leading-tight">إنستاباي</span>
+        </button>
+      </div>
+      <p class="text-[11px] text-stone-400">من غير اختيار = الدفع عند الاستلام.</p>
+      <div id="transferDetails" class="detail hidden space-y-1.5 text-sm">
+        <p id="transferMethodHeading" class="font-extrabold">بيانات التحويل</p>
+        <div class="flex justify-between gap-3"><span class="text-xs text-stone-600">قيمة الطلب</span><span id="transferSubtotal" class="font-extrabold"></span></div>
+        <div class="flex justify-between gap-3"><span class="text-xs text-stone-600">رسوم التحويل</span><span id="transferFee" class="font-extrabold"></span></div>
+        <div class="flex justify-between gap-3 border-t border-stone-200 pt-2"><span class="text-xs font-bold">إجمالي التحويل</span><span id="transferTotal" class="font-extrabold"></span></div>
+        <div><p class="text-xs text-stone-600">رقم التحويل</p><p id="transferAccountNumber" dir="ltr" class="text-base font-extrabold"></p></div>
+        <button id="copyTransferDetailsButton" type="button" class="w-full rounded-lg bg-[#e60000] px-3 py-2 text-sm font-bold text-white">نسخ بيانات التحويل</button>
+      </div>
+    </div>
+    <p class="text-[11px] text-stone-400 leading-5">⭐ 10 نقاط لكل طلب بن — بتتحسب بعد ما الموظف يأكد الطلب. 50 نقطة = خصم 10%، 100 = مشروب مجاني، 200 = هدية.</p>
+    <button id="sendOrderButton" onclick="sendOrder()" class="w-full bg-green-600 hover:bg-green-700 text-white font-extrabold py-3 rounded-xl">إرسال الطلب عبر واتساب 📲</button>
+  </div>
+</aside>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const WA_NUMBER = "201002114412";
+const VODAFONE_CASH_NUMBER = "01002114412";
+const INSTAPAY_NUMBER = "01094000147";
+const TRANSFER_FEE = 5;
+const BACKEND_URL = "https://script.google.com/macros/s/AKfycbwWUwHmEgfkv-qx6eW2KZYKD6yfB_Hb14cX1ADDUPMWAZ6P0-6x58BQK0EfI_rKozn6/exec";
+
+const ROASTS = { light:{label:"فاتح", level:1}, medium:{label:"وسط", level:2}, dark:{label:"غامق", level:3} };
+const WEIGHTS = [
+  { id:"q",  label:"ربع كيلو", grams:"250 جم" },
+  { id:"h",  label:"نص كيلو",  grams:"500 جم" },
+  { id:"kg", label:"كيلو",     grams:"1000 جم" }
+];
+const GRINDS = ["حبوب كاملة","مطحون تركي","مطحون فلتر","مطحون إسبريسو","مطحون موكا بوت"];
+const PRICES = {
+  plain:  { q:350,  h:650,  kg:1200 },
+  spiced: { q:400,  h:750,  kg:1350 }
+};
+const TYPE_LABEL = { plain:"سادة", spiced:"محوج" };
+
+const PRODUCTS = [];
+["plain","spiced"].forEach(type => ["light","medium","dark"].forEach(roast => {
+  PRODUCTS.push({
+    id: type+"-"+roast,
+    type, roast,
+    name: "بن " + TYPE_LABEL[type],
+    sub: "تحميص " + ROASTS[roast].label,
+    img: "beans-" + type + "-" + roast + ".jpg",
+    prices: PRICES[type]
+  });
+}));
+
+let activeType = "all";
+let cart = [];
+let orderType = "delivery";
+let selectedTransferMethod = null;
+let submittingOrder = false;
+let sheetProduct = null, sheetWeight = "h", sheetGrind = GRINDS[0], sheetQty = 1;
+
+const $ = s => document.querySelector(s);
+const fmt = n => Number(n).toLocaleString("ar-EG") + " ج.م";
+const escapeHtml = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const store = { get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} } };
+
+function normalizePhone(p){ let d = String(p||"").replace(/\D/g,""); if (d.startsWith("20") && d.length === 12) d = d.slice(2); if (d.length === 10 && d[0] === "1") d = "0" + d; return d; }
+
+async function backendPost(payload, timeoutMs){
+  const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), timeoutMs || 9000);
+  try {
+    const r = await fetch(BACKEND_URL, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, body: JSON.stringify(payload), signal: ctrl.signal });
+    return await r.json();
+  } finally { clearTimeout(t); }
+}
+
+function toast(msg){ const el = $("#toast"); el.textContent = msg; el.classList.add("show"); clearTimeout(el._t); el._t = setTimeout(()=>el.classList.remove("show"), 2200); }
+
+function renderFilters(){
+  const types = [["all","الكل"],["plain","سادة"],["spiced","محوج"]];
+  $("#filters").innerHTML = types.map(([id,label]) =>
+    `<button data-type="${id}" class="chip ${activeType===id?"active":""} px-4 py-2 text-sm whitespace-nowrap">${label}</button>`).join("");
+  $("#filters").querySelectorAll("[data-type]").forEach(b => b.onclick = () => { activeType = b.dataset.type; renderFilters(); renderProducts(); });
+}
+
+function renderProducts(){
+  const list = PRODUCTS.filter(p => activeType === "all" || p.type === activeType);
+  $("#grid").innerHTML = list.map(p => {
+    const from = Math.min(p.prices.q, p.prices.h, p.prices.kg);
+    const dots = [1,2,3].map(i => `<span class="dot ${i <= ROASTS[p.roast].level ? "on":""}"></span>`).join("");
+    return `<article class="card">
+      <div class="card-media"><img src="${p.img}" alt="${escapeHtml(p.name + " " + p.sub)}" loading="lazy"></div>
+      <div class="p-2.5 flex flex-col gap-2 flex-1">
+        <div>
+          <h3 class="font-extrabold text-[15px] leading-tight">${escapeHtml(p.name)}</h3>
+          <p class="text-[11px] text-stone-400 mt-0.5 flex items-center gap-1.5">${escapeHtml(p.sub)} <span class="flex gap-0.5">${dots}</span></p>
+        </div>
+        <div class="price-pill">من ${fmt(from)}</div>
+        <button class="btn-primary w-full text-sm mt-auto" onclick="openSheet('${p.id}')">اختار الحجم</button>
+      </div>
+    </article>`;
+  }).join("");
+}
+
+function openSheet(id){
+  sheetProduct = PRODUCTS.find(p => p.id === id);
+  sheetWeight = "h"; sheetGrind = GRINDS[0]; sheetQty = 1;
+  drawSheet();
+  $("#sheet").classList.add("open");
+}
+function closeSheet(){ $("#sheet").classList.remove("open"); }
+
+function drawSheet(){
+  const p = sheetProduct;
+  const price = p.prices[sheetWeight];
+  $("#sheetInner").innerHTML = `
+    <div class="flex items-start justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <img src="${p.img}" alt="" class="w-16 h-20 object-cover rounded-lg border border-[#60442f]">
+        <div>
+          <h2 class="font-extrabold text-lg leading-tight">${escapeHtml(p.name)}</h2>
+          <p class="text-xs text-stone-400 mt-1">${escapeHtml(p.sub)}</p>
+        </div>
+      </div>
+      <button onclick="closeSheet()" class="w-9 h-9 rounded-full bg-[#2b1c12] border border-[#6b4c37] text-lg" aria-label="إغلاق">✕</button>
+    </div>
+
+    <p class="text-xs font-extrabold text-orange-200 mt-4">اختار الوزن</p>
+    <div class="grid grid-cols-3 gap-2 mt-1.5">
+      ${WEIGHTS.map(w => `<button class="chip ${sheetWeight===w.id?"active":""} px-2 py-2 text-center" onclick="setWeight('${w.id}')">
+        <span class="block text-[13px] font-extrabold">${w.label}</span>
+        <span class="block text-[10px] ${sheetWeight===w.id?"text-white/85":"text-stone-400"}">${w.grams}</span>
+        <span class="block text-[11px] font-extrabold mt-0.5">${fmt(p.prices[w.id])}</span>
+      </button>`).join("")}
+    </div>
+
+    <p class="text-xs font-extrabold text-orange-200 mt-4">الطحن</p>
+    <div class="flex flex-wrap gap-2 mt-1.5">
+      ${GRINDS.map(g => `<button class="chip ${sheetGrind===g?"active":""} px-3 py-1.5 text-xs" onclick="setGrind('${g}')">${g}</button>`).join("")}
+    </div>
+
+    <div class="flex items-center justify-between mt-5">
+      <div class="qty">
+        <button onclick="setSheetQty(-1)" aria-label="أقل">−</button>
+        <span class="font-extrabold w-6 text-center">${sheetQty}</span>
+        <button onclick="setSheetQty(1)" aria-label="أكتر">+</button>
+      </div>
+      <div class="text-left">
+        <p class="text-[11px] text-stone-400">الإجمالي</p>
+        <p class="font-extrabold text-lg">${fmt(price * sheetQty)}</p>
+      </div>
+    </div>
+
+    <button class="btn-primary w-full mt-4" onclick="addSheetToCart()">أضف للسلة 🛍️</button>`;
+}
+function setWeight(id){ sheetWeight = id; drawSheet(); }
+function setGrind(g){ sheetGrind = g; drawSheet(); }
+function setSheetQty(d){ sheetQty = Math.min(20, Math.max(1, sheetQty + d)); drawSheet(); }
+
+function addSheetToCart(){
+  const p = sheetProduct;
+  const w = WEIGHTS.find(x => x.id === sheetWeight);
+  const price = p.prices[sheetWeight];
+  const opts = [p.sub, w.label + " (" + w.grams + ")", sheetGrind];
+  const key = [p.id, sheetWeight, sheetGrind].join("|");
+  const existing = cart.find(i => i.key === key);
+  if (existing) existing.qty += sheetQty;
+  else cart.push({ key, name: p.name, opts, price, qty: sheetQty, img: p.img });
+  saveCart(); renderCart(); closeSheet(); toggleCart(true);
+  toast("اتضاف للسلة ✅");
+}
+
+function saveCart(){ store.set("sasc_beans_cart", JSON.stringify(cart)); }
+function loadCart(){ try { cart = JSON.parse(store.get("sasc_beans_cart") || "[]") || []; } catch(e){ cart = []; } }
+const total = () => cart.reduce((s,i) => s + i.price * i.qty, 0);
+
+function renderCart(){
+  const box = $("#cartItems");
+  if (!cart.length){
+    box.innerHTML = `<div class="text-center text-stone-400 py-10 text-sm">السلة فاضية 🛍️<br><span class="text-xs">اختار بنك المفضل من المتجر</span></div>`;
+  } else {
+    box.innerHTML = cart.map(i => `<div class="panel rounded-xl p-2.5 flex gap-3">
+      <img src="${i.img}" alt="" class="w-14 h-16 object-cover rounded-lg border border-[#60442f]">
+      <div class="flex-1 min-w-0">
+        <p class="font-extrabold text-sm">${escapeHtml(i.name)}</p>
+        <p class="text-[11px] text-stone-400 leading-4 mt-0.5">${i.opts.map(escapeHtml).join(" • ")}</p>
+        <div class="flex items-center justify-between mt-2">
+          <div class="qty"><button onclick="changeQty('${i.key}',-1)" aria-label="أقل">−</button><span class="font-extrabold w-5 text-center text-sm">${i.qty}</span><button onclick="changeQty('${i.key}',1)" aria-label="أكتر">+</button></div>
+          <span class="font-extrabold text-orange-300 text-sm">${fmt(i.price * i.qty)}</span>
+        </div>
+      </div>
+    </div>`).join("");
+  }
+  $("#total").textContent = fmt(total());
+  const count = cart.reduce((s,i) => s + i.qty, 0);
+  $("#cartCount").textContent = count;
+  if (selectedTransferMethod) updateTransferDetails();
+}
+
+function changeQty(key, d){
+  const i = cart.find(x => x.key === key); if (!i) return;
+  i.qty += d;
+  if (i.qty <= 0) cart = cart.filter(x => x.key !== key);
+  saveCart(); renderCart();
+}
+
+function setOrderType(t){
+  orderType = t;
+  $("#otDelivery").classList.toggle("active", t === "delivery");
+  $("#otPickup").classList.toggle("active", t === "pickup");
+  $("#cAddr").placeholder = t === "delivery" ? "العنوان بالتفصيل" : "ملاحظة للفرع (اختياري)";
+}
+
+function toggleCart(open){
+  $("#drawer").classList.toggle("open", open);
+  $("#overlay").classList.toggle("open", open);
+  if (open) renderCart();
+}
+
+function selectTransferMethod(method){
+  const details = $("#transferDetails");
+  const same = selectedTransferMethod === method && !details.classList.contains("hidden");
+  selectedTransferMethod = same ? null : method;
+  details.classList.toggle("hidden", same);
+  $("#vfCashButton").setAttribute("aria-expanded", String(!same && method === "vodafone"));
+  $("#instaPayButton").setAttribute("aria-expanded", String(!same && method === "instapay"));
+  if (!same) updateTransferDetails();
+}
+function updateTransferDetails(){
+  const subtotal = total();
+  const isVodafone = selectedTransferMethod === "vodafone";
+  $("#transferMethodHeading").textContent = isVodafone ? "بيانات فودافون كاش" : "بيانات إنستاباي";
+  $("#transferSubtotal").textContent = fmt(subtotal);
+  $("#transferFee").textContent = fmt(TRANSFER_FEE);
+  $("#transferTotal").textContent = fmt(subtotal + TRANSFER_FEE);
+  $("#transferAccountNumber").textContent = isVodafone ? VODAFONE_CASH_NUMBER : INSTAPAY_NUMBER;
+  $("#copyTransferDetailsButton").textContent = "نسخ رقم " + (isVodafone ? "فودافون كاش" : "إنستاباي");
+}
+$("#copyTransferDetailsButton").addEventListener("click", async () => {
+  if (!cart.length || !selectedTransferMethod) return;
+  const isVodafone = selectedTransferMethod === "vodafone";
+  const text = (isVodafone ? "فودافون كاش" : "إنستاباي") + ": " + (isVodafone ? VODAFONE_CASH_NUMBER : INSTAPAY_NUMBER) + "\nالمبلغ: " + fmt(total() + TRANSFER_FEE);
+  try { await navigator.clipboard.writeText(text); $("#copyTransferDetailsButton").textContent = "اتنسخ ✅"; }
+  catch(e){ toast("انسخ الرقم يدوي: " + (isVodafone ? VODAFONE_CASH_NUMBER : INSTAPAY_NUMBER)); }
+});
+
+async function sendOrder(){
+  if (submittingOrder) return;
+  const name = $("#cName").value.trim(), phone = $("#cPhone").value.trim(), addr = $("#cAddr").value.trim();
+  if (!cart.length) return alert("السلة فاضية!");
+  if (!name || !phone) return alert("من فضلك اكتب الاسم ورقم الموبايل");
+  if (orderType === "delivery" && !addr) return alert("من فضلك اكتب العنوان بالتفصيل");
+  const digits = phone.replace(/[\s\-()]/g, "");
+  if (!/^(?:\+?20)?0?1[0125]\d{8}$/.test(digits)) return alert("اكتب رقم موبايل صحيح (11 رقم يبدأ بـ 01)");
+  submittingOrder = true;
+  const button = $("#sendOrderButton");
+  button.disabled = true; button.textContent = "جارٍ تسجيل الطلب…";
+  try {
+    let orderInfo = null;
+    try {
+      const res = await backendPost({
+        action: "newOrder",
+        phone: normalizePhone(phone),
+        name,
+        total: total(),
+        type: orderType,
+        addr,
+        pay: selectedTransferMethod === "vodafone" ? "فودافون كاش" : selectedTransferMethod === "instapay" ? "إنستاباي" : "الدفع عند الاستلام",
+        items: cart.map(i => ({ n: i.name, q: i.qty, o: i.opts.join("، "), p: i.price }))
+      });
+      if (res && res.ok) orderInfo = res;
+    } catch(e){ orderInfo = null; }
+
+    const lines = cart.map(i => `• ${i.name} ×${i.qty.toLocaleString("ar-EG")} (${i.opts.join("، ")}) — ${fmt(i.price * i.qty)}`);
+    let payment = "الدفع عند الاستلام";
+    if (selectedTransferMethod === "vodafone") payment = `فودافون كاش (تحويل ${fmt(total() + TRANSFER_FEE)} شامل رسوم التحويل)`;
+    else if (selectedTransferMethod === "instapay") payment = `إنستاباي (تحويل ${fmt(total() + TRANSFER_FEE)} شامل رسوم التحويل)`;
+    const time = new Date().toLocaleString("ar-EG", { day:"numeric", month:"long", hour:"numeric", minute:"2-digit" });
+    const message = [
+      "🫘 *طلب بن - SASCOFFE*",
+      orderInfo ? `🔢 رقم الطلب: #${orderInfo.orderNumber}` : "",
+      `👤 الاسم: ${name}`,
+      `📞 رقم الموبايل: ${phone}`,
+      orderType === "delivery" ? "🛵 نوع الطلب: توصيل" : "🏪 نوع الطلب: استلام من الفرع",
+      addr ? (orderType === "delivery" ? `📍 العنوان: ${addr}` : `📍 ملاحظة: ${addr}`) : "",
+      `💳 الدفع: ${payment}`,
+      "🛍️ الطلب:",
+      ...lines,
+      `💰 الإجمالي: ${fmt(total())}`,
+      orderInfo ? "⭐ نقاط الولاء: هتتحسب بعد تأكيد طلبك من الموظف" : "",
+      `🕐 وقت الطلب: ${time}`
+    ].filter(Boolean).join("\n");
+
+    cart = []; saveCart(); renderCart(); toggleCart(false);
+    const url = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(message)}`;
+    const tab = window.open(url, "_blank");
+    if (tab) tab.opener = null; else window.location.assign(url);
+    if (orderInfo){
+      store.set("sasc_lastorder", String(orderInfo.orderNumber));
+      alert(`✅ اتسجل طلبك رقم #${orderInfo.orderNumber}\n📦 تابع حالة طلبك من المنيو قسم "تتبع طلبك" برقم ${orderInfo.orderNumber}\n⭐ نقاطك هتتحسب بعد ما الموظف يأكد الطلب`);
+    }
+  } finally {
+    submittingOrder = false;
+    button.disabled = false; button.textContent = "إرسال الطلب عبر واتساب 📲";
+  }
+}
+
+loadCart();
+renderFilters();
+renderProducts();
+renderCart();
+setOrderType("delivery");
+</script>
+</body>
+</html>
