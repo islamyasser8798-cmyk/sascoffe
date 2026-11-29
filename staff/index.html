@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SASCOFFE | لوحة الموظفين</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#12100e;color:#f4ece4;font-family:Tahoma,Arial,sans-serif;font-size:14px}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;background:#1d1814;border-bottom:1px solid #3a2f26;position:sticky;top:0;z-index:20}
+header h1{margin:0;font-size:17px;color:#f0a24a}header small{color:#9c8f84;display:block;font-size:11px}
+.hb{display:flex;gap:6px;align-items:center}
+#snd{border:0;border-radius:999px;padding:8px 12px;font-size:13px;font-weight:bold;cursor:pointer;background:#e8872a;color:#1a1008}
+#snd.on{background:#173a22;color:#7be09a}
+nav{display:flex;gap:6px;padding:8px 12px;overflow-x:auto;background:#17130f;position:sticky;top:55px;z-index:19}
+nav button{flex:none;background:#241d17;color:#d9cdc1;border:1px solid #3a2f26;border-radius:999px;padding:8px 14px;font-size:13px;cursor:pointer}
+nav button.on{background:#e8872a;color:#1a1008;border-color:#e8872a;font-weight:bold}
+nav i{font-style:normal;background:#ff5b3a;color:#fff;border-radius:999px;padding:1px 7px;margin-right:4px;font-size:11px}
+main{padding:12px;max-width:1100px;margin:auto}
+#alarm{display:none;background:#ff5b3a;color:#fff;padding:12px 16px;font-weight:bold;font-size:15px;text-align:center;cursor:pointer;animation:fl 1s infinite;position:sticky;top:0;z-index:30}
+@keyframes fl{50%{background:#c0392b}}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.card{background:#1d1814;border:1px solid #3a2f26;border-radius:14px;padding:12px}
+.card b{display:block;font-size:24px;color:#f0a24a;margin-top:2px}.card span{color:#b3a699;font-size:12px}
+.card.warn b{color:#ff7a59}
+.chips{display:flex;gap:6px;overflow-x:auto;margin:6px 0 10px;padding-bottom:2px}
+.chips button{flex:none;background:#241d17;color:#d9cdc1;border:1px solid #3a2f26;border-radius:10px;padding:6px 11px;font-size:12px;cursor:pointer}
+.chips button.on{background:#3a2a18;border-color:#e8872a;color:#f0a24a}
+input,select{background:#241d17;color:#f4ece4;border:1px solid #3a2f26;border-radius:10px;padding:9px;font-size:14px}
+input.s{width:100%}
+.tools{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:10px}
+.oc{background:#1d1814;border:1px solid #3a2f26;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.oc.new{border-color:#ff7a59;box-shadow:0 0 0 2px #ff7a5955}
+.oc .top{display:flex;justify-content:space-between;align-items:center}
+.oc .n{font-size:20px;font-weight:bold;color:#f0a24a}
+.oc .meta{color:#9c8f84;font-size:12px}
+.oc .items{color:#d9cdc1;font-size:13px;line-height:1.6;max-height:4.8em;overflow:hidden}
+.oc .tot{font-size:16px;font-weight:bold}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:bold}
+.pending{background:#4a3414;color:#ffc46b}.ok{background:#173a22;color:#7be09a}.bad{background:#46201c;color:#ff9b8a}.info{background:#1a3045;color:#8cc8ff}
+.btn{border:0;border-radius:10px;padding:9px 14px;font-size:13px;cursor:pointer;background:#e8872a;color:#1a1008;font-weight:bold}
+.btn.g{background:#2f261e;color:#e6d9cc;border:1px solid #4a3b2e}.btn.r{background:#5a2620;color:#ffd0c8}
+.btn:active{transform:scale(.97)}.btn:disabled{opacity:.5}
+h2{font-size:15px;margin:16px 0 8px;color:#f0a24a}
+.empty{color:#9c8f84;padding:24px;text-align:center}
+#msg{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:#e8872a;color:#1a1008;padding:10px 16px;border-radius:12px;font-weight:bold;display:none;z-index:99;max-width:90%}
+.num{direction:ltr;unicode-bidi:plaintext}a{color:#8cc8ff;text-decoration:none}
+.tw{overflow-x:auto;border-radius:12px;border:1px solid #3a2f26}
+table{width:100%;border-collapse:collapse;background:#1d1814}th,td{padding:9px 8px;text-align:right;border-bottom:1px solid #2c241d}th{background:#241d17;color:#b3a699;font-size:12px;font-weight:normal}
+#ov{display:none;position:fixed;inset:0;background:#000b;z-index:50;overflow:auto;padding:14px}
+.inv{background:#fffdf8;color:#222;max-width:420px;margin:0 auto;border-radius:6px;padding:18px 16px;font-size:13px;position:relative}
+.inv h3{margin:0;text-align:center;font-size:20px;letter-spacing:1px}.inv .sub{text-align:center;color:#777;font-size:11px;margin-bottom:8px}
+.inv hr{border:0;border-top:1px dashed #aaa;margin:10px 0}
+.inv .kv{display:flex;justify-content:space-between;gap:8px;padding:2px 0}.inv .kv span:first-child{color:#777}
+.inv table{background:none;color:#222}.inv th{background:none;color:#777;border-bottom:1px solid #ccc}.inv td{border-bottom:1px dotted #ddd;padding:6px 4px}
+.inv .big{font-size:18px;font-weight:bold}
+.invb{max-width:420px;margin:10px auto;display:flex;gap:8px;justify-content:center}
+.ed{display:flex;align-items:center;gap:6px}.ed b{min-width:22px;text-align:center}.ed button{border:1px solid #bbb;background:#f3eee6;border-radius:6px;width:28px;height:28px;font-size:16px;cursor:pointer}
+.btn.wa{background:#1f8f4a;color:#fff;text-decoration:none;display:inline-block}
+@media print{body *{visibility:hidden}#ov,#ov *{visibility:visible}#ov{position:absolute;background:#fff;padding:0}.invb{display:none}}
+</style><meta name="theme-color" content="#12100e"><meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="../apple-touch-icon.png"><link rel="icon" type="image/png" href="../icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="SAS لوحة"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>#lg{position:fixed;inset:0;z-index:200;background:#12100e;display:none;align-items:center;justify-content:center;padding:20px}#lg .bx{width:100%;max-width:340px;text-align:center}#lg img{width:96px;height:96px;border-radius:22px;margin-bottom:10px}#lg h2{margin:0 0 14px;color:#f0a24a}#lg input{width:100%;font-size:24px;text-align:center;letter-spacing:6px;margin-bottom:10px}#lg .btn{width:100%;padding:13px;font-size:16px}#lge{color:#ff9b8a;min-height:22px;margin-top:10px;font-size:14px}</style></head><body><div id="lg"><div class="bx"><img src="../icon-192.png" alt=""><h2>SASCOFFE | لوحة الموظفين</h2><input id="pin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="الرقم السري" maxlength="12"><button class="btn" id="lgb">دخول</button><div id="lge"></div></div></div>
+<script>
+(function(){
+var API="https://script.google.com/macros/s/AKfycbwWUwHmEgfkv-qx6eW2KZYKD6yfB_Hb14cX1ADDUPMWAZ6P0-6x58BQK0EfI_rKozn6/exec";
+var TK=localStorage.getItem("sasTok")||"";
+function call(fn,args){return fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"staffCall",token:TK,fn:fn,args:args})}).then(function(r){return r.json()}).then(function(j){if(!j.ok){if(j.error==="bad_token"){TK="";localStorage.removeItem("sasTok");showLogin()}throw new Error(j.error||"error")}return j.result})}
+function mk(ok,fail){return new Proxy({},{get:function(_,k){if(k==="withSuccessHandler")return function(f){return mk(f,fail)};if(k==="withFailureHandler")return function(f){return mk(ok,f)};return function(){var a=[].slice.call(arguments);call(String(k),a).then(function(r){if(ok)ok(r)},function(e){if(fail)fail(e)})}}})}
+window.google={script:{run:mk()}};
+function showLogin(){document.getElementById("lg").style.display="flex";setTimeout(function(){document.getElementById("pin").focus()},100)}
+window.sasLogout=function(){if(!confirm("تسجيل الخروج من الجهاز ده؟"))return;fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"staffLogout",token:TK})}).catch(function(){}).then(function(){localStorage.removeItem("sasTok");location.reload()})};
+var busy=false;
+function login(){if(busy)return;var p=document.getElementById("pin").value.replace(/\s/g,""),e=document.getElementById("lge");if(!p)return;busy=true;e.textContent="...";
+fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"pinLogin",pin:p})}).then(function(r){return r.json()}).then(function(j){busy=false;
+if(j.ok){localStorage.setItem("sasTok",j.token);location.reload();return}
+document.getElementById("pin").value="";
+if(j.error==="locked")e.textContent="اتقفل مؤقتاً بسبب محاولات غلط. جرب بعد "+j.retryMin+" دقيقة.";
+else if(j.error==="wrong")e.textContent="الرقم غلط. باقي "+j.left+" محاولات.";
+else if(j.error==="no_pin")e.textContent="لسه مفيش رقم سري متسجل.";
+else e.textContent="حصل خطأ، حاول تاني."}).catch(function(){busy=false;e.textContent="مفيش اتصال بالإنترنت."})}
+document.addEventListener("DOMContentLoaded",function(){document.getElementById("lgb").onclick=login;document.getElementById("pin").addEventListener("keydown",function(ev){if(ev.key==="Enter")login()});
+var hb=document.querySelector(".hb");if(hb)hb.insertAdjacentHTML("beforeend",'<button class="btn g" onclick="sasLogout()" title="خروج">🔒</button>');
+if(!TK)showLogin()});
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});
+})();
+</script>
+<div id="alarm" onclick="ackAlarm(true)"></div>
+<header><div><h1>☕ SASCOFFE | لوحة الموظفين</h1><small id="upd">...</small></div>
+<div class="hb"><button id="snd" onclick="toggleSound()">🔕 فعّل الجرس</button><button class="btn g" onclick="load(true)">⟳</button></div></header>
+<nav id="nav"></nav>
+<main id="main"><div class="empty">⏳ جاري التحميل...</div></main>
+<div id="ov" onclick="if(event.target===this)closeInv()"></div>
+<div id="msg"></div>
+<script>
+var D=null,TAB="home",Q="",OF="active",RF="active",VER=null,KNOWN=null,KNOWNR=null,ALARM=[],AC=null,SOUND=false,RING=null,BLINK=null,BUSY=false;
+var TABS=[["home","الرئيسية"],["orders","الأوردرات"],["res","الحجوزات"],["loy","النقط"]];
+var ST_AR={pending:"جديد",confirmed:"مؤكد",preparing:"بيتحضر",ready:"جاهز",delivering:"في الطريق",delivered:"تم التسليم",cancelled:"ملغي",other:"أخرى"};
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function $(i){return document.getElementById(i)}
+function toast(t){var m=$("msg");m.textContent=t;m.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(function(){m.style.display="none"},2600)}
+/* ---------- sound ---------- */
+function ctx(){if(!AC){var C=window.AudioContext||window.webkitAudioContext;if(C)AC=new C()}return AC}
+function strike(t,f,vol){var a=AC;[[1,1],[2.76,.5],[5.4,.25],[8.9,.1]].forEach(function(p){var o=a.createOscillator(),g=a.createGain();o.type="sine";o.frequency.value=f*p[0];g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol*p[1],t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+1.4/p[0]**.3);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+1.6)})}
+function bell(n){if(!SOUND||!AC)return;try{AC.resume();var t=AC.currentTime+.02;strike(t,880,.35);strike(t+.45,1175,.35);if(n>1){strike(t+1,880,.35);strike(t+1.45,1175,.35)}}catch(e){}}
+function chime(){if(!SOUND||!AC)return;try{AC.resume();var t=AC.currentTime+.02;strike(t,660,.25);strike(t+.3,880,.25)}catch(e){}}
+function toggleSound(){
+ if(SOUND){SOUND=false;stopRing();$("snd").className="";$("snd").textContent="🔕 فعّل الجرس";return}
+ var a=ctx();if(!a){toast("المتصفح لا يدعم الصوت");return}
+ a.resume();SOUND=true;$("snd").className="on";$("snd").textContent="🔔 الجرس شغال";
+ try{var o=a.createOscillator(),g=a.createGain();g.gain.value=.0001;o.frequency.value=30;o.connect(g);g.connect(a.destination);o.start()}catch(e){}
+ bell(1);toast("🔔 الجرس اتفعّل. سيب الصفحة مفتوحة");if(ALARM.length)startRing()}
+function startRing(){if(RING)return;bell(2);RING=setInterval(function(){bell(2)},4500);if(!BLINK){var on=0;BLINK=setInterval(function(){on=!on;document.title=on?"🔔 أوردر جديد!":"SASCOFFE | لوحة الموظفين"},900)}}
+function stopRing(){clearInterval(RING);RING=null;clearInterval(BLINK);BLINK=null;document.title="SASCOFFE | لوحة الموظفين"}
+function showAlarm(){var el=$("alarm");if(!ALARM.length){el.style.display="none";stopRing();return}
+ el.style.display="block";el.textContent="🔔 أوردر جديد "+ALARM.map(function(n){return "#"+n}).join(" ")+(SOUND?" — اضغط لإيقاف الجرس":" — اضغط للعرض");if(SOUND)startRing()}
+function ackAlarm(go){ALARM=[];showAlarm();if(go){TAB="orders";OF="pending";render()}}
+function detect(d){
+ var cur={},curR={};d.orders.forEach(function(o){cur[o.number]=1});d.reservations.forEach(function(r){curR[r.id]=1});
+ if(KNOWN===null){KNOWN=cur;KNOWNR=curR;ALARM=d.orders.filter(function(o){return o.code=="pending"}).map(function(o){return o.number}).slice(0,5);showAlarm();return}
+ var nw=d.orders.filter(function(o){return !KNOWN[o.number]&&o.code=="pending"});
+ nw.forEach(function(o){if(ALARM.indexOf(o.number)<0)ALARM.push(o.number)});
+ var nr=d.reservations.filter(function(r){return !KNOWNR[r.id]&&r.code=="pending"});
+ KNOWN=cur;KNOWNR=curR;
+ ALARM=ALARM.filter(function(n){return d.orders.some(function(o){return o.number==n&&o.code=="pending"})});
+ if(nw.length){toast("🔔 أوردر جديد #"+nw[0].number);showAlarm()}else showAlarm();
+ if(nr.length){toast("📅 حجز جديد من "+nr[0].name);chime()}}
+/* ---------- data ---------- */
+function load(force){if(BUSY&&!force)return;BUSY=true;google.script.run.withSuccessHandler(function(d){BUSY=false;D=d;VER=d.ver;$("upd").textContent="آخر تحديث: "+d.now;detect(d);render()}).withFailureHandler(function(e){BUSY=false;if(!D)$("main").innerHTML='<div class="empty">تعذر التحميل: '+esc(e.message||e)+'</div>'}).dashData()}
+function poll(){google.script.run.withSuccessHandler(function(v){if(VER!==null&&v!==VER)load()}).withFailureHandler(function(){}).pulse()}
+var TICK=0;setInterval(function(){TICK++;poll();if(TICK%10==0)load()},6000);
+function age(ts){if(!ts)return"";var m=Math.floor((Date.now()-ts)/60000);if(m<1)return"دلوقتي";if(m<60)return"من "+m+" دقيقة";var h=Math.floor(m/60);return h<24?"من "+h+" ساعة":"من "+Math.floor(h/24)+" يوم"}
+function act(fn,args,okmsg,opt){google.script.run.withSuccessHandler(function(r){toast(r&&r.msg?r.msg:okmsg);load(true)}).withFailureHandler(function(e){toast("خطأ: "+(e.message||e));load(true)})[fn].apply(null,args);if(opt)opt()}
+function setO(n,s){var o=D.orders.filter(function(x){return x.number==n})[0];if(o){var m={confirm:"confirmed",preparing:"preparing",ready:"ready",delivered:"delivered",cancel:"cancelled"}[s];o.code=m;o.label=ST_AR[m];ALARM=ALARM.filter(function(x){return x!=n});showAlarm();render();if(OVO==n)openInv(n)}act("setOrderStatus",[n,s],s=="cancel"?"تم الإلغاء. اضغط 📲 لإبلاغ العميل":"تم التحديث")}
+function setR(id,s){var r=D.reservations.filter(function(x){return x.id==id})[0];if(r){r.code={confirm:"confirmed",attended:"attended",cancel:"cancelled"}[s];r.label=ST_AR[r.code]||r.code;render()}act("setReservationStatus",[id,s],"تم تحديث الحجز")}
+/* ---------- views ---------- */
+function nav(){$("nav").innerHTML=TABS.map(function(t){var n="";if(D){if(t[0]=="orders"&&D.summary.pendingOrders)n="<i>"+D.summary.pendingOrders+"</i>";if(t[0]=="res"&&D.summary.pendingRes)n="<i>"+D.summary.pendingRes+"</i>"}return '<button class="'+(TAB==t[0]?"on":"")+'" onclick="go(\''+t[0]+'\')">'+t[1]+n+'</button>'}).join("")}
+function go(t){TAB=t;Q="";window.scrollTo(0,0);render()}
+function badge(code,label){var c={pending:"pending",confirmed:"ok",attended:"ok",preparing:"info",ready:"info",delivering:"info",delivered:"ok",cancelled:"bad",other:"pending"}[code]||"pending";return '<span class="badge '+c+'">'+esc(label||ST_AR[code])+'</span>'}
+function c(l,v,w){return '<div class="card'+(w?" warn":"")+'"><span>'+l+'</span><b>'+esc(v)+'</b></div>'}
+function f(o){if(!Q)return true;return JSON.stringify(o).toLowerCase().indexOf(Q.toLowerCase())>=0}
+function search(ph){return '<div class="tools"><input id="q" class="s" placeholder="'+ph+'" value="'+esc(Q)+'" oninput="Q=this.value;var p=this.selectionStart;render();var e=$(\'q\');e.focus();e.setSelectionRange(p,p)"></div>'}
+function chips(list,cur,fn){return '<div class="chips">'+list.map(function(x){return '<button class="'+(cur==x[0]?"on":"")+'" onclick="'+fn+'(\''+x[0]+'\')">'+x[1]+(x[2]!=null?" ("+x[2]+")":"")+'</button>'}).join("")+'</div>'}
+function setOF(v){OF=v;render()}function setRF(v){RF=v;render()}
+function itemsLine(o){var it=o.d&&o.d.items;if(!it||!it.length)return '<span style="color:#9c8f84">بدون تفاصيل أصناف</span>';return it.map(function(i){return esc(i.n)+" ×"+esc(i.q)}).join("، ")}
+function oCard(o){var b="";var n=esc(o.number);
+ if(o.code=="pending")b+='<button class="btn" onclick="setO('+n+',\'confirm\')">✔ تأكيد</button>';
+ if(o.code=="confirmed")b+='<button class="btn" onclick="setO('+n+',\'preparing\')">بيتحضر</button>';
+ if(o.code=="preparing")b+='<button class="btn" onclick="setO('+n+',\'ready\')">جاهز</button>';
+ if(o.code=="ready"||o.code=="confirmed"||o.code=="preparing")b+='<button class="btn g" onclick="setO('+n+',\'delivered\')">تم التسليم</button>';
+ b+='<button class="btn g" onclick="openInv('+n+')">🧾 الفاتورة</button>';
+ var nk=noticeKind(o);if(nk)b+=waLink(o,nk[0],nk[1]);
+ if(o.code!="cancelled"&&o.code!="delivered")b+='<button class="btn r" onclick="if(confirm(\'إلغاء الأوردر؟\'))setO('+n+',\'cancel\')">إلغاء</button>';
+ var typ=o.d&&o.d.type?(o.d.type=="delivery"?"🛵 توصيل":"🏪 استلام"):"";
+ return '<div class="oc'+(o.code=="pending"?" new":"")+'"><div class="top"><span class="n">#'+n+'</span>'+badge(o.code,o.label)+'</div><div>'+esc(o.name)+' · <a class="num" href="tel:'+esc(o.phone)+'">'+esc(o.phone)+'</a></div><div class="meta">'+esc(o.time)+' · '+age(o.ts)+(typ?' · '+typ:'')+'</div><div class="items">'+itemsLine(o)+(o.d&&o.d.edited?' <span class="badge info">معدّل</span>':'')+'</div><div class="tot">'+esc(o.total)+' ج</div><div class="row">'+b+'</div></div>'}
+function rCard(r){var b="";var i=esc(r.id);
+ if(r.code=="pending")b+='<button class="btn" onclick="setR(\''+i+'\',\'confirm\')">✔ تأكيد</button>';
+ if(r.code=="confirmed")b+='<button class="btn g" onclick="setR(\''+i+'\',\'attended\')">حضر</button>';
+ if(r.code=="pending"||r.code=="confirmed")b+='<button class="btn r" onclick="if(confirm(\'إلغاء الحجز؟\'))setR(\''+i+'\',\'cancel\')">إلغاء</button>';
+ return '<div class="oc'+(r.code=="pending"?" new":"")+'"><div class="top"><span class="n" style="font-size:16px">'+i+'</span>'+badge(r.code,r.label)+'</div><div>'+esc(r.name)+' · <a class="num" href="tel:'+esc(r.phone)+'">'+esc(r.phone)+'</a></div><div>⚽ '+esc(r.match)+'</div><div class="meta">📅 '+esc(r.date)+' · 🕒 '+esc(r.time)+' · 👥 '+esc(r.guests)+'</div><div class="items">☕ '+esc(r.drinks)+(r.notes?'<br>📝 '+esc(r.notes):'')+'</div><div class="row">'+b+'</div></div>'}
+function cnt(a,fn){return a.filter(fn).length}
+function render(){nav();if(!D)return;var h="";
+ if(TAB=="home"){var s=D.summary;h+='<div class="cards">'+c("أوردرات جديدة",s.pendingOrders,s.pendingOrders>0)+c("أوردرات النهارده",s.todayOrders)+c("مبيعات النهارده (ج)",s.todayTotal)+c("حجوزات جديدة",s.pendingRes,s.pendingRes>0)+c("حجوزات جاية مؤكدة",s.upcomingRes)+c("عملاء النقط",s.customers)+'</div>';
+  var po=D.orders.filter(function(o){return o.code=="pending"}).slice(0,8),pr=D.reservations.filter(function(r){return r.code=="pending"}).slice(0,8);
+  h+='<h2>أوردرات جديدة</h2>'+(po.length?'<div class="list">'+po.map(oCard).join("")+'</div>':'<div class="empty">مفيش أوردرات جديدة ✔</div>');
+  h+='<h2>حجوزات جديدة</h2>'+(pr.length?'<div class="list">'+pr.map(rCard).join("")+'</div>':'<div class="empty">مفيش حجوزات جديدة ✔</div>')}
+ if(TAB=="orders"){var A=D.orders;var act_=function(o){return o.code!="delivered"&&o.code!="cancelled"};
+  h+=chips([["pending","جديد",cnt(A,function(o){return o.code=="pending"})],["active","شغّال",cnt(A,act_)],["done","تم",cnt(A,function(o){return o.code=="delivered"})],["cancelled","ملغي",cnt(A,function(o){return o.code=="cancelled"})],["all","الكل",A.length]],OF,"setOF");
+  h+=search("ابحث برقم الأوردر أو الموبايل أو الاسم");
+  var L=A.filter(function(o){return OF=="all"||(OF=="pending"&&o.code=="pending")||(OF=="active"&&act_(o))||(OF=="done"&&o.code=="delivered")||(OF=="cancelled"&&o.code=="cancelled")}).filter(f);
+  h+=L.length?'<div class="list">'+L.map(oCard).join("")+'</div>':'<div class="empty">مفيش أوردرات هنا</div>'}
+ if(TAB=="res"){var R=D.reservations;var ar=function(r){return r.code=="pending"||r.code=="confirmed"};
+  h+=chips([["pending","جديد",cnt(R,function(r){return r.code=="pending"})],["active","شغّال",cnt(R,ar)],["all","الكل",R.length]],RF,"setRF");
+  h+=search("ابحث بالاسم أو الموبايل أو الماتش");
+  var LR=R.filter(function(r){return RF=="all"||(RF=="pending"&&r.code=="pending")||(RF=="active"&&ar(r))}).filter(f);
+  h+=LR.length?'<div class="list">'+LR.map(rCard).join("")+'</div>':'<div class="empty">مفيش حجوزات هنا</div>'}
+ if(TAB=="loy"){h+='<h2>إعطاء مكافأة لعميل</h2><div class="tools"><input id="rp" class="num" placeholder="موبايل العميل 01xxxxxxxxx" inputmode="numeric"><select id="rr">'+D.rewards.map(function(r){return '<option value="'+esc(r.id)+'">'+esc(r.label)+' ('+r.cost+' نقطة)</option>'}).join("")+'</select><button class="btn" onclick="redeem()">خصم النقط وتسجيل المكافأة</button></div>';
+  h+=search("ابحث بالموبايل");h+='<div class="tw"><table><tr><th>الموبايل</th><th>النقط</th><th>آخر تحديث</th></tr>'+(D.points.filter(f).map(function(p){return '<tr><td class="num">'+esc(p.phone)+'</td><td><b>'+esc(p.points)+'</b></td><td>'+esc(p.updated)+'</td></tr>'}).join("")||'<tr><td colspan="3" class="empty">مفيش عملاء لسه</td></tr>')+'</table></div>';
+  h+='<h2>آخر المكافآت</h2><div class="tw"><table><tr><th>الوقت</th><th>الموبايل</th><th>المكافأة</th><th>الحالة</th></tr>'+(D.redemptions.map(function(r){return '<tr><td>'+esc(r.time)+'</td><td class="num">'+esc(r.phone)+'</td><td>'+esc(r.reward)+'</td><td>'+esc(r.status)+'</td></tr>'}).join("")||'<tr><td colspan="4" class="empty">مفيش مكافآت لسه</td></tr>')+'</table></div>'}
+ var keep=document.activeElement&&document.activeElement.id=="rp"?$("rp").value:null;
+ $("main").innerHTML=h;var q=$("q");if(q&&document.activeElement===document.body){}
+ if(keep!==null&&$("rp"))$("rp").value=keep}
+function redeem(){var p=$("rp").value,r=$("rr").value;if(!p)return toast("اكتب رقم الموبايل");if(!confirm("تأكيد خصم النقط لـ "+p+" ؟"))return;act("staffRedeem",[p,r],"تم")}
+
+/* ---------- customer notice (WhatsApp, staff taps send) ---------- */
+function waPhone(p){var d=String(p||"").replace(/\D/g,"");if(d.indexOf("20")==0&&d.length==12)return d;if(d.charAt(0)=="0")d=d.slice(1);return "20"+d}
+function itemsTxt(o){var it=(o.d&&o.d.items)||[];return it.map(function(i){return "• "+i.n+" ×"+i.q+" — "+((Number(i.p)||0)*(Number(i.q)||0))+" ج"}).join("\n")}
+function waMsg(o,k){var n=o.name?("أهلاً "+o.name):"أهلاً بيك";var id="رقم #"+o.number;
+ if(k=="cancel")return n+" 🌿\nبنعتذر، طلبك "+id+" من SASCOFFE اتلغى.\nلو حابب تطلب تاني أو تستفسر إحنا في الخدمة ☕";
+ if(k=="edit")return n+" ☕\nطلبك "+id+" من SASCOFFE اتعدّل:\n"+itemsTxt(o)+"\nالإجمالي الجديد: "+o.total+" ج\nلو فيه أي ملاحظة قولنا.";
+ if(k=="ready")return n+" ☕\nطلبك "+id+" من SASCOFFE جاهز ✅";
+ return n+" ☕\nطلبك "+id+" من SASCOFFE اتأكد وجاري تحضيره 👌"}
+function waLink(o,k,label,cls){return '<a class="btn wa'+(cls?" "+cls:"")+'" target="_blank" rel="noopener" href="https://wa.me/'+waPhone(o.phone)+'?text='+encodeURIComponent(waMsg(o,k))+'">'+label+'</a>'}
+function noticeKind(o){if(o.code=="cancelled")return["cancel","📲 إبلاغ بالإلغاء"];if(o.code=="ready")return["ready","📲 إبلاغ: جاهز"];if(o.d&&o.d.edited&&(o.code!="pending"||true)&&o.code!="delivered")return["edit","📲 إبلاغ بالتعديل"];if(o.code=="confirmed"||o.code=="preparing")return["confirm","📲 إبلاغ بالتأكيد"];return null}
+/* ---------- edit order ---------- */
+var EDIT=null;
+function startEdit(n){var o=D.orders.filter(function(x){return x.number==n})[0];if(!o||!o.d||!o.d.items||!o.d.items.length)return toast("الأوردر ده من غير تفاصيل أصناف، مينفعش يتعدل");EDIT={n:n,items:o.d.items.map(function(i){return {n:i.n,q:Number(i.q)||1,o:i.o||"",p:Number(i.p)||0}})};openInv(n)}
+function eq(idx,d){var i=EDIT.items[idx];i.q=Math.max(0,Math.min(99,i.q+d));openInv(EDIT.n)}
+function cancelEdit(){EDIT=null;openInv(OVO)}
+function saveEdit(){var items=EDIT.items.filter(function(i){return i.q>0});if(!items.length)return toast("لازم يفضل صنف واحد. لو عايز تلغي الأوردر اضغط إلغاء");
+ var n=EDIT.n;var o=D.orders.filter(function(x){return x.number==n})[0];var tot=items.reduce(function(s,i){return s+i.p*i.q},0);
+ if(!confirm("حفظ التعديل؟ الإجمالي الجديد "+tot+" ج"))return;
+ o.d.items=items;o.d.edited=true;o.total=tot;EDIT=null;render();openInv(n);
+ act("editOrder",[n,JSON.stringify(items)],"تم تعديل الأوردر. اضغط 📲 لإبلاغ العميل")}
+/* ---------- invoice ---------- */
+var OVO=null;
+function openInv(n){var o=D.orders.filter(function(x){return x.number==n})[0];if(!o)return;OVO=n;var d=o.d||{};var ed=EDIT&&EDIT.n==n;var it=ed?EDIT.items:(d.items||[]);var sum=0;
+ var rows=it.map(function(i,ix){var line=(Number(i.p)||0)*(Number(i.q)||0);sum+=line;var qc=ed?'<div class="ed"><button onclick="eq('+ix+',-1)">−</button><b>'+esc(i.q)+'</b><button onclick="eq('+ix+',1)">+</button></div>':esc(i.q);return '<tr><td>'+esc(i.n)+(i.o?'<br><small style="color:#777">'+esc(i.o)+'</small>':'')+'</td><td style="text-align:center">'+qc+'</td><td style="text-align:center">'+esc(i.p)+'</td><td style="text-align:left">'+line+'</td></tr>'}).join("");
+ var canEdit=o.code!="cancelled"&&o.code!="delivered";
+ var h='<div class="inv"><h3>☕ SASCOFFE</h3><div class="sub">فاتورة طلب'+(d.edited?' (معدّل)':'')+'</div><hr>'+
+ '<div class="kv"><span>رقم الطلب</span><b>#'+esc(o.number)+'</b></div><div class="kv"><span>التاريخ</span><span>'+esc(o.time)+'</span></div>'+
+ '<div class="kv"><span>العميل</span><span>'+esc(o.name)+'</span></div><div class="kv"><span>الموبايل</span><span class="num">'+esc(o.phone)+'</span></div>'+
+ (d.type?'<div class="kv"><span>نوع الطلب</span><span>'+(d.type=="delivery"?"توصيل":"استلام من الفرع")+'</span></div>':'')+
+ (d.addr?'<div class="kv"><span>'+(d.type=="delivery"?"العنوان":"طاولة/ملاحظة")+'</span><span style="text-align:left">'+esc(d.addr)+'</span></div>':'')+
+ (d.pay?'<div class="kv"><span>الدفع</span><span style="text-align:left">'+esc(d.pay)+'</span></div>':'')+
+ '<div class="kv"><span>الحالة</span><span>'+esc(o.label)+'</span></div><hr>'+
+ (it.length?'<table><tr><th style="text-align:right">الصنف</th><th>الكمية</th><th>السعر</th><th style="text-align:left">الإجمالي</th></tr>'+rows+'</table><div class="kv" style="margin-top:6px"><span>مجموع الأصناف</span><span>'+sum+' ج</span></div>':'<div class="empty" style="color:#777;padding:8px">تفاصيل الأصناف غير متاحة (طلب قبل التحديث)</div>')+
+ '<hr><div class="kv big"><span>الإجمالي</span><span>'+(ed?sum:esc(o.total))+' ج</span></div>'+(o.awarded?'<div class="kv"><span>نقط الولاء</span><span>✅ اتحسبت</span></div>':'')+
+ '<hr><div class="sub">شكراً لزيارتكم SASCOFFE</div></div><div class="invb">';
+ if(ed)h+='<button class="btn" onclick="saveEdit()">💾 حفظ التعديل</button><button class="btn g" onclick="cancelEdit()">رجوع</button>';
+ else{var nk=noticeKind(o);
+  if(o.code=="pending")h+='<button class="btn" onclick="setO('+esc(o.number)+',\'confirm\')">✔ تأكيد</button>';
+  if(canEdit)h+='<button class="btn g" onclick="startEdit('+esc(o.number)+')">✏️ تعديل</button>';
+  if(nk)h+=waLink(o,nk[0],nk[1]);
+  h+='<button class="btn g" onclick="try{window.print()}catch(e){toast(\'الطباعة غير متاحة\')}">🖨 طباعة</button><button class="btn g" onclick="closeInv()">إغلاق</button>'}
+ h+='</div>';
+ $("ov").innerHTML=h;$("ov").style.display="block"}
+function closeInv(){OVO=null;EDIT=null;$("ov").style.display="none"}
+load();
+</script></body></html>
