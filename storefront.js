@@ -289,11 +289,58 @@ async function sendOrder(){
     const whatsappTab = window.open(whatsappUrl, "_blank");
     if (whatsappTab) whatsappTab.opener = null;
     else window.location.assign(whatsappUrl);
-    if (orderInfo) alert(`✅ اتسجل طلبك رقم #${orderInfo.orderNumber}\n⭐ نقاطك هتتحسب بعد ما الموظف يأكد طلبك\n(كل طلب = 10 نقاط • 50 = خصم 10% • 100 = مشروب مجاني • 200 = هدية)`);
+    if (orderInfo) {
+      store.set("sasc_lastorder", String(orderInfo.orderNumber));
+      const trackField = $("#trackInput");
+      if (trackField) trackField.value = orderInfo.orderNumber;
+      alert(`✅ اتسجل طلبك رقم #${orderInfo.orderNumber}\n📦 تابع حالة طلبك من قسم "تتبع طلبك" برقم ${orderInfo.orderNumber}\n⭐ نقاطك هتتحسب بعد ما الموظف يأكد طلبك\n(كل طلب = 10 نقاط • 50 = خصم 10% • 100 = مشروب مجاني • 200 = هدية)`);
+    }
   } finally {
     submittingOrder = false;
     if (button) { button.disabled = false; button.textContent = "إرسال الطلب عبر واتساب 📲"; }
   }
+}
+
+/* ===== تتبع الطلب ===== */
+const TRACK_TONE = {
+  pending:    { icon: "⏳", tone: "wait" },
+  confirmed:  { icon: "✅", tone: "ok" },
+  preparing:  { icon: "👨‍🍳", tone: "ok" },
+  ready:      { icon: "🏪", tone: "ok" },
+  delivering: { icon: "🛵", tone: "ok" },
+  delivered:  { icon: "🎉", tone: "ok" },
+  cancelled:  { icon: "❌", tone: "bad" },
+  other:      { icon: "📦", tone: "wait" }
+};
+const TRACK_CLASSES = {
+  wait: "bg-[#2a1a10] text-orange-200 border-orange-500/40",
+  ok: "bg-[#142a18] text-green-200 border-green-500/40",
+  bad: "bg-[#2a1414] text-red-200 border-red-500/40"
+};
+function trackBox(box, tone, text){
+  box.className = "mt-2 rounded-xl border px-3 py-2 text-sm " + (TRACK_CLASSES[tone] || TRACK_CLASSES.wait);
+  box.textContent = text;
+  box.classList.remove("hidden");
+}
+async function trackOrder(){
+  const input = $("#trackInput"), box = $("#trackResult"), button = $("#trackButton");
+  const num = String(input.value || "").replace(/\D/g, "").slice(0, 8);
+  if (!num) { trackBox(box, "wait", "اكتب رقم الطلب الأول (مثال: 103)"); input.focus(); return; }
+  input.value = num;
+  button.disabled = true;
+  trackBox(box, "wait", "⏳ بنجيب حالة طلبك…");
+  let data = null;
+  try { data = await backendGet({ action: "track", order: num }); } catch (e) { data = null; }
+  button.disabled = false;
+  if (!data || !data.ok) {
+    if (data && data.error === "not_found") trackBox(box, "bad", `مفيش طلب برقم ${num}. اتأكد من الرقم اللي وصلك بعد إرسال الطلب، أو كلمنا على واتساب.`);
+    else trackBox(box, "wait", "تتبع الطلبات مش متاح دلوقتي — جرب تاني بعد شوية أو كلمنا على واتساب.");
+    return;
+  }
+  const meta = TRACK_TONE[data.statusCode] || TRACK_TONE.other;
+  box.className = "mt-2 rounded-xl border px-3 py-2 text-sm " + (TRACK_CLASSES[meta.tone] || TRACK_CLASSES.wait);
+  box.innerHTML = `<p class="font-extrabold">${meta.icon} طلب #${escapeHtml(String(data.orderNumber))}</p><p class="mt-0.5">${escapeHtml(data.statusLabel || "")}</p>`;
+  box.classList.remove("hidden");
 }
 
 async function checkPoints(){
@@ -408,6 +455,7 @@ try { const c = JSON.parse(store.get("sasc_customer") || "{}"); if (c.name) $("#
 ["#cName", "#cPhone", "#cAddr"].forEach(sel => $(sel).addEventListener("input", saveCustomer));
 setOrderType(orderType);
 renderCart();
+try { const lastOrder = store.get("sasc_lastorder"); if (lastOrder && $("#trackInput")) $("#trackInput").value = lastOrder; } catch(e) {}
 fetch("products.json", { headers: { "Accept": "application/json" } })
   .then(response => { if (!response.ok) throw new Error("catalog unavailable"); return response.json(); })
   .then(data => {
