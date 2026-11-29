@@ -93,9 +93,9 @@
         </div>
       </div>
       <div class="bag-row flex items-end justify-center gap-2">
-        <img src="beans-plain-light.svg" alt="كيس بن سادة فاتح SASCOFFE" style="height:118px;width:auto" class="rounded-lg">
-        <img src="beans-spiced-medium.svg" alt="كيس بن محوج وسط SASCOFFE" style="height:158px;width:auto" class="rounded-lg">
-        <img src="beans-plain-dark.svg" alt="كيس بن سادة غامق SASCOFFE" style="height:118px;width:auto" class="rounded-lg">
+        <img src="beans-plain-light.svg" alt="كيس سادة فاتح SASCOFFE" style="height:118px;width:auto" class="rounded-lg">
+        <img src="beans-spiced-medium.svg" alt="كيس محوج وسط SASCOFFE" style="height:158px;width:auto" class="rounded-lg">
+        <img src="beans-plain-dark.svg" alt="كيس سادة غامق SASCOFFE" style="height:118px;width:auto" class="rounded-lg">
       </div>
     </div>
   </section>
@@ -194,8 +194,8 @@ const PRODUCTS = [];
   PRODUCTS.push({
     id: type+"-"+roast,
     type, roast,
-    name: "بن " + TYPE_LABEL[type],
-    sub: "تحميص " + ROASTS[roast].label,
+    name: TYPE_LABEL[type] + " " + ROASTS[roast].label,
+    sub: "بن محمص طازج",
     img: "beans-" + type + "-" + roast + ".svg",
     prices: PRICES[type]
   });
@@ -310,7 +310,7 @@ function addSheetToCart(){
   const p = sheetProduct;
   const w = WEIGHTS.find(x => x.id === sheetWeight);
   const price = p.prices[sheetWeight];
-  const opts = [p.sub, w.label + " (" + w.grams + ")", sheetGrind];
+  const opts = [w.label + " (" + w.grams + ")", sheetGrind];
   const key = [p.id, sheetWeight, sheetGrind].join("|");
   const existing = cart.find(i => i.key === key);
   if (existing) existing.qty += sheetQty;
