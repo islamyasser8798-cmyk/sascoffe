@@ -50,7 +50,7 @@
     "Aswan":"أسوان","Aswan SC":"أسوان","Olympic Club":"الأولمبي","El Olympi":"الأولمبي","Petrojet":"بتروجت","El Entag El Harby":"الإنتاج الحربي",
     "El Sekka El Hadid":"السكة الحديد","Tersana":"الترسانة","We Club":"وي","Wadi Degla FC":"وادي دجلة","Eastern Company":"الشرقية",
     "Suez":"السويس","Damanhour":"دمنهور","Aluminium":"الألومنيوم","Telecom Egypt":"المصرية للاتصالات","El Shams":"الشمس",
-    "Sporting Alexandria":"سبورتنج الإسكندرية","Gomhoria Shebin":"جمهورية شبين","Al Nasr Cairo":"النصر القاهرة",
+    "Sporting Alexandria":"سبورتنج الإسكندرية","Gomhoria Shebin":"جمهورية شبين","Al Nasr Cairo":"النصر القاهرة","Al Nasr":"النصر","Al Shorta":"الشرطة","Al Zawraa":"الزوراء","Al Quwa Al Jawiya":"القوة الجوية","Shabab Al Ordon":"شباب الأردن","Al Ramtha":"الرمثا","Al Hussein":"الحسين إربد",
     // أفريقيا
     "Simba SC":"سيمبا","Simba":"سيمبا","Young Africans":"يانج أفريكانز","Young Africans SC":"يانج أفريكانز","Yanga":"يانج أفريكانز",
     "Azam FC":"أزام","Azam":"أزام","Namungo":"نامونجو","Singida Black Stars":"سينجيدا بلاك ستارز","Coastal Union":"كوستال يونيون",
@@ -139,6 +139,7 @@
   var AR_RAW3 = {
     // السعودية والخليج
     "Al Nassr":"النصر السعودي","Al-Nassr":"النصر السعودي","Al Hilal Saudi":"الهلال السعودي","Al Ittihad Jeddah":"الاتحاد السعودي","Al-Ittihad":"الاتحاد السعودي",
+    "Al Ahli":"الأهلي السعودي","Al Ahli Jeddah":"الأهلي السعودي","Ahli":"الأهلي السعودي","Al Ahly Cairo":"الأهلي",
     "Al Ahli Saudi":"الأهلي السعودي","Al-Ahli":"الأهلي السعودي","Al Shabab":"الشباب","Al Shabab Saudi":"الشباب","Al Ettifaq":"الاتفاق","Al Taawoun":"التعاون",
     "Al Fateh":"الفتح","Al Fayha":"الفيحاء","Al Riyadh":"الرياض","Al Khaleej":"الخليج","Al Wehda":"الوحدة","Al Raed":"الرائد","Damac":"ضمك","Al Okhdood":"الأخدود",
     "Al Qadsiah":"القادسية","Al Kholood":"الخلود","Neom SC":"نيوم","NEOM":"نيوم","Al Najma":"النجمة","Al Hazem":"الحزم","Al Orobah":"العروبة","Al Adalah":"العدالة",
@@ -277,7 +278,7 @@
       if (WORD_AR[k]) return WORD_AR[k];
       if (DROPW.test(k)) return "";
       return translitWord(w);
-    }).filter(Boolean).join(" ");
+    }).filter(Boolean).join(" ").replace(/(^|\s)ال\s+/g, "$1ال").replace(/\s+/g," ").trim();
   }
   function arName(n){
     var s = String(n == null ? "" : n).trim();
