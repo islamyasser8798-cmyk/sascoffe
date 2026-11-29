@@ -1,7 +1,12 @@
 /*************************************************
- * SASCOFFE Orders & Loyalty backend v2 (Google Apps Script)
+ * SASCOFFE Orders & Loyalty backend v3 (Google Apps Script)
  *
- * What changed in v2 (approved by Islam, Nov 29 2026):
+ * What changed in v3 (Nov 29 2026):
+ *  - New public read-only action "track": the customer types the order
+ *    number on the site and gets ONLY the order status back
+ *    (no phone, no name, no total, no other customer data).
+ *
+ * What changed in v2 (Nov 29 2026):
  *  - Points are awarded ONLY when staff confirms an order:
  *    staff sets the "status" column of the order row to "تم"
  *    in the Orders sheet, and the on-edit trigger awards the points.
@@ -172,10 +177,54 @@ function onSpreadsheetEdit(e) {
   } catch (err) { /* never block a staff edit */ }
 }
 
+var ORDER_STATUS = {
+  pending:    "طلبك وصل الفرع — مستني تأكيد الموظف",
+  confirmed:  "تم تأكيد طلبك ✅",
+  preparing:  "طلبك بيتحضر دلوقتي",
+  ready:      "طلبك جاهز للاستلام",
+  delivering: "طلبك خرج للتوصيل",
+  delivered:  "تم تسليم الطلب",
+  cancelled:  "الطلب ملغي — كلمنا على واتساب لو محتاج توضيح",
+  other:      "طلبك عند الفرع — كلمنا على واتساب لأي تفاصيل"
+};
+
+// Maps whatever staff typed in the Orders!status column to a status code.
+function statusCode_(raw) {
+  var s = String(raw || "").trim().toLowerCase().replace(/[\u064B-\u0652]/g, "");
+  if (!s || s === "pending" || s === "قيد المراجعة" || s === "منتظر" || s === "لسه") return "pending";
+  if (s.indexOf("ملغ") >= 0 || s.indexOf("cancel") >= 0) return "cancelled";
+  if (s.indexOf("تسليم") >= 0 || s.indexOf("delivered") >= 0) return "delivered";
+  if (s.indexOf("توصيل") >= 0 || s.indexOf("طريق") >= 0 || s.indexOf("shipping") >= 0) return "delivering";
+  if (s.indexOf("جاهز") >= 0 || s.indexOf("ready") >= 0) return "ready";
+  if (s.indexOf("تحضير") >= 0 || s.indexOf("بيتجهز") >= 0 || s.indexOf("prepar") >= 0) return "preparing";
+  if (s.indexOf("تم") >= 0 || s.indexOf("confirm") >= 0 || s.indexOf("مؤكد") >= 0) return "confirmed";
+  return "other";
+}
+
+// Public order tracking: returns status only. Never phone, name or total.
+function trackOrder_(num) {
+  var sh = ss_().getSheetByName("Orders");
+  var last = sh.getLastRow();
+  if (last < 2) return { ok: false, error: "not_found" };
+  var vals = sh.getRange(2, 2, last - 1, 5).getValues(); // orderNumber | phone | name | total | status
+  for (var i = vals.length - 1; i >= 0; i--) {
+    if (String(vals[i][0]).replace(/[^\d]/g, "") === String(num)) {
+      var code = statusCode_(vals[i][4]);
+      return { ok: true, orderNumber: Number(num), statusCode: code, statusLabel: ORDER_STATUS[code] || ORDER_STATUS.other };
+    }
+  }
+  return { ok: false, error: "not_found" };
+}
+
 function doGet(e) {
   try {
     var a = (e && e.parameter && e.parameter.action) || "ping";
-    if (a === "ping") return json_({ ok: true, service: "sascoffe-loyalty", version: 2, time: new Date().toISOString() });
+    if (a === "ping") return json_({ ok: true, service: "sascoffe-loyalty", version: 3, time: new Date().toISOString() });
+    if (a === "track") {
+      var onum = String(e.parameter.order || "").replace(/\D/g, "").slice(0, 8);
+      if (!onum) return json_({ ok: false, error: "bad_order" });
+      return json_(trackOrder_(onum));
+    }
     if (a === "sheetinfo") return json_({ ok: true, sheetUrl: ss_().getUrl() });
     if (a === "points") {
       var phone = normPhone_(e.parameter.phone);
