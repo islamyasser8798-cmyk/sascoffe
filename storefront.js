@@ -430,6 +430,8 @@ reservationForm.addEventListener("submit", event => {
     `☕ المشروبات: ${drinks}`,
     notes ? `📝 ملاحظات: ${notes}` : ""
   ].filter(Boolean).join("\n");
+  // Log the reservation in the staff sheet (pending until staff confirm). WhatsApp flow below is unchanged.
+  try { backendPost({ action: "newReservation", name, phone, match, date, time, guests, drinks, notes }).catch(() => {}); } catch (e) {}
   const whatsappUrl = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(message)}`;
   reservationWhatsAppFallback.href = whatsappUrl;
   reservationStatus.classList.remove("hidden");
