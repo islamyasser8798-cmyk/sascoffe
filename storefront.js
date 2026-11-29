@@ -292,7 +292,7 @@ async function sendOrder(){
     if (orderInfo) {
       store.set("sasc_lastorder", String(orderInfo.orderNumber));
       const trackField = $("#trackInput");
-      if (trackField) trackField.value = orderInfo.orderNumber;
+      if (trackField) { trackField.value = orderInfo.orderNumber; trackStart = Date.now(); setTimeout(() => trackOrder(true), 20000); }
       alert(`✅ اتسجل طلبك رقم #${orderInfo.orderNumber}\n📦 تابع حالة طلبك من قسم "تتبع طلبك" برقم ${orderInfo.orderNumber}\n⭐ نقاطك هتتحسب بعد ما الموظف يأكد طلبك\n(كل طلب = 10 نقاط • 50 = خصم 10% • 100 = مشروب مجاني • 200 = هدية)`);
     }
   } finally {
@@ -322,25 +322,30 @@ function trackBox(box, tone, text){
   box.textContent = text;
   box.classList.remove("hidden");
 }
-async function trackOrder(){
+let trackTimer = null, trackStart = 0;
+async function trackOrder(silent){
+  clearTimeout(trackTimer);
+  if (silent === true && document.hidden) { if (Date.now() - trackStart < 900000) trackTimer = setTimeout(() => trackOrder(true), 20000); return; }
   const input = $("#trackInput"), box = $("#trackResult"), button = $("#trackButton");
   const num = String(input.value || "").replace(/\D/g, "").slice(0, 8);
   if (!num) { trackBox(box, "wait", "اكتب رقم الطلب الأول (مثال: 103)"); input.focus(); return; }
   input.value = num;
   button.disabled = true;
-  trackBox(box, "wait", "⏳ بنجيب حالة طلبك…");
+  if (silent !== true) { trackStart = Date.now(); trackBox(box, "wait", "⏳ بنجيب حالة طلبك…"); }
   let data = null;
   try { data = await backendGet({ action: "track", order: num }); } catch (e) { data = null; }
   button.disabled = false;
   if (!data || !data.ok) {
+    if (silent === true) { if (Date.now() - trackStart < 900000) trackTimer = setTimeout(() => trackOrder(true), 20000); return; }
     if (data && data.error === "not_found") trackBox(box, "bad", `مفيش طلب برقم ${num}. اتأكد من الرقم اللي وصلك بعد إرسال الطلب، أو كلمنا على واتساب.`);
     else trackBox(box, "wait", "تتبع الطلبات مش متاح دلوقتي — جرب تاني بعد شوية أو كلمنا على واتساب.");
     return;
   }
   const meta = TRACK_TONE[data.statusCode] || TRACK_TONE.other;
   box.className = "mt-2 rounded-xl border px-3 py-2 text-sm " + (TRACK_CLASSES[meta.tone] || TRACK_CLASSES.wait);
-  box.innerHTML = `<p class="font-extrabold">${meta.icon} طلب #${escapeHtml(String(data.orderNumber))}</p><p class="mt-0.5">${escapeHtml(data.statusLabel || "")}</p>`;
+  box.innerHTML = `<p class="font-extrabold">${meta.icon} طلب #${escapeHtml(String(data.orderNumber))}</p><p class="mt-0.5">${escapeHtml(data.statusLabel || "")}</p>${data.edited ? '<p class="mt-0.5">✏️ تم تعديل طلبك من الكافيه</p>' : ""}`;
   box.classList.remove("hidden");
+  if (data.statusCode !== "delivered" && data.statusCode !== "cancelled" && Date.now() - trackStart < 900000) trackTimer = setTimeout(() => trackOrder(true), 20000);
 }
 
 async function checkPoints(){
