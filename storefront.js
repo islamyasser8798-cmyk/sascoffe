@@ -259,7 +259,7 @@ async function sendOrder(){
   try {
     let orderInfo = null;
     try {
-      const res = await backendPost({ action: "newOrder", phone: normalizePhone(phone), name, total: grandTotal() });
+      const res = await backendPost({ action: "newOrder", phone: normalizePhone(phone), name, total: grandTotal(), type: orderType, addr, pay: (selectedTransferMethod === "vodafone" ? "فودافون كاش" : selectedTransferMethod === "instapay" ? "إنستاباي" : "الدفع عند الاستلام"), items: cart.map(i => ({ n: i.name, q: i.qty, o: (i.opts || []).join("، "), p: i.price })) });
       if (res && res.ok) orderInfo = res;
     } catch (e) { orderInfo = null; } // backend down: the order still goes through WhatsApp without a number
     const lines = cart.map(i => `• ${i.name} ×${i.qty.toLocaleString("ar-EG")}${i.opts.length ? " (" + i.opts.join("، ") + ")" : ""} — ${fmt(i.price * i.qty)}`);
