@@ -1,6 +1,6 @@
-const C="sascoffe-v11";
+const C="sascoffe-v12";
 const BASE=new URL("./",self.location.href).pathname;
-const FILES=["./","./storefront.js","./products.json","./icon-192.png","./icon-512.png","./icon-maskable-192.png","./icon-maskable-512.png","./apple-touch-icon.png","./logo-3d.jpg","./share.png","./banner.jpg"];
+const FILES=["./","./storefront.js","./matches.js","./products.json","./icon-192.png","./icon-512.png","./icon-maskable-192.png","./icon-maskable-512.png","./apple-touch-icon.png","./logo-3d.jpg","./share.png","./banner.jpg"];
 const CACHEABLE=new Set(FILES.map(file=>new URL(file,self.location.href).pathname));
 self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
