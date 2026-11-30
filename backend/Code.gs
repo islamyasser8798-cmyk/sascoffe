@@ -590,6 +590,7 @@ function staffCall_(body) {
       case "posPoints": r = posPoints(a[0]); break;
       case "posSettingsSet": r = posSettingsSet(a[0]); break;
       case "posCleanTest": r = posCleanTest(); break;
+      case "posPurgeSale": r = posPurgeSale(a[0]); break;
       default: return { ok: false, error: "unknown_fn" };
     }
     return { ok: true, result: r === undefined ? null : r };
@@ -618,7 +619,7 @@ function doGet(e) {
       if (isStaff_()) return HtmlService.createHtmlOutput(DASH_HTML).setTitle("SASCOFFE | لوحة الموظفين").addMetaTag("viewport", "width=device-width, initial-scale=1").setXFrameOptionsMode(HtmlService.XFrameOptionsMode.DEFAULT);
       a = "ping";
     }
-    if (a === "ping") return json_({ ok: true, service: "sascoffe-loyalty", version: 8, time: new Date().toISOString() });
+    if (a === "ping") return json_({ ok: true, service: "sascoffe-loyalty", version: 9, time: new Date().toISOString() });
     if (a === "track") {
       var onum = String(e.parameter.order || "").replace(/\D/g, "").slice(0, 8);
       if (!onum) return json_({ ok: false, error: "bad_order" });
@@ -1563,6 +1564,23 @@ function posSelftest() {
   }
   Logger.log(log.join("\n"));
   return log.join("\n");
+}
+
+function posPurgeSale(saleId) {
+  assertStaff_();
+  return withLock_(function () {
+    var ss = ss_();
+    var out = { ok: true };
+    var sh = posSheet_(ss, "POS_Sales", POS_SALE_HEADER);
+    var row = 0, shift = "", num = 0;
+    for (var i = sh.getLastRow(); i >= 2; i--) { if (String(sh.getRange(i, 2).getValue()) === String(saleId)) { row = i; shift = String(sh.getRange(i, 12).getValue()); num = sh.getRange(i, 3).getValue(); break; } }
+    if (!row) return { ok: false, msg: "not_found" };
+    posVoid(saleId, "حذف فاتورة اختبار");
+    for (var j = sh.getLastRow(); j >= 2; j--) { if (String(sh.getRange(j, 2).getValue()) === String(saleId)) { sh.deleteRow(j); out.saleDeleted = true; break; } }
+    if (shift) { var sf = posSheet_(ss, "POS_Shifts", POS_SHIFT_HEADER); for (var k = sf.getLastRow(); k >= 2; k--) { if (String(sf.getRange(k, 1).getValue()) === shift) { sf.deleteRow(k); out.shiftDeleted = true; } } }
+    out.num = num;
+    return out;
+  });
 }
 
 function posCleanTest() {
