@@ -378,26 +378,6 @@ function pointsHtml(data){
     `<p class="text-[11px] text-stone-500 pt-1">كل طلب مؤكد = 10 نقاط. المكافأة بتستلمها من الموظف في الفرع — اذكر رقم موبايلك وهو يخصمها لك.</p>`;
 }
 
-function pointsHtml(data){
-  const pts = Number(data.points) || 0;
-  const rewards = data.rewards || {};
-  const list = Object.keys(rewards).length ? Object.keys(rewards).map(k => rewards[k]) : REWARDS;
-  const next = list.filter(r => pts < r.cost).sort((a, b) => a.cost - b.cost)[0] || null;
-  const prevCost = list.filter(r => pts >= r.cost).sort((a, b) => b.cost - a.cost)[0];
-  const floor = prevCost ? prevCost.cost : 0;
-  const pct = next ? Math.min(100, Math.round(((pts - floor) / Math.max(1, next.cost - floor)) * 100)) : 100;
-  const rows = list.map(r => {
-    const can = pts >= r.cost;
-    return `<div class="flex items-center justify-between gap-2 bg-white rounded-lg px-2 py-1.5 border border-stone-200">
-      <span class="text-xs font-bold">${r.emoji || "🎁"} ${escapeHtml(r.label)} <span class="text-stone-500 font-normal">(${Number(r.cost).toLocaleString("ar-EG")} نقطة)</span></span>
-      <span class="text-xs font-bold ${can ? "text-green-700" : "text-stone-400"}">${can ? "متاحة ليك ✅" : "لسه مش كفاية"}</span>
-    </div>`;
-  }).join("");
-  const bar = `<div class="mt-1.5"><div class="h-2 w-full rounded-full bg-stone-200 overflow-hidden"><div class="h-full rounded-full bg-orange-500" style="width:${pct}%"></div></div>
-    <p class="mt-1 text-[11px] text-stone-500">${next ? `فاضل ${(next.cost - pts).toLocaleString("ar-EG")} نقطة على ${escapeHtml(next.label)}` : "وصلت لأعلى مكافأة 🎉"}</p></div>`;
-  return `<p class="font-extrabold">⭐ رصيدك: ${pts.toLocaleString("ar-EG")} نقطة</p>${bar}` + rows +
-    `<p class="text-[11px] text-stone-500 pt-1">المكافأة بتستلمها من الموظف في الفرع — اذكر رقم موبايلك وهو يخصمها لك.</p>`;
-}
 
 
 const reservationModal = $("#reservationModal");
