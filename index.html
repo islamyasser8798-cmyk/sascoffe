@@ -66,6 +66,18 @@
   .payment-detail{border:1px solid #68452d;border-radius:.75rem;background:#fffaf5;padding:.7rem;color:#352519}
   .payment-detail-label{font-size:.65rem;color:#76685e}
   .payment-detail-value{font-size:.95rem;font-weight:800}
+  .hero-ad{position:relative;border-radius:1rem;overflow:hidden;background:#000;border:1px solid #4a3729;box-shadow:0 10px 26px rgba(0,0,0,.45)}
+  .hero-ad-video{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#000}
+  .hero-ad-play{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.45rem;border:0;padding:0;cursor:pointer;color:#fff;background:linear-gradient(180deg,rgba(0,0,0,.10) 0%,rgba(0,0,0,.30) 55%,rgba(0,0,0,.62) 100%)}
+  .hero-ad-play-icon{display:grid;place-items:center;width:4.1rem;height:4.1rem;border-radius:9999px;background:linear-gradient(135deg,#f26a1b,#c2410c);font-size:1.55rem;line-height:1;padding-inline-start:.22rem;box-shadow:0 8px 22px rgba(0,0,0,.5),0 0 0 6px rgba(242,106,27,.22);transition:transform .15s ease}
+  .hero-ad-play:hover .hero-ad-play-icon{transform:scale(1.07)}
+  .hero-ad-play:focus-visible{outline:3px solid #ffd8b5;outline-offset:-3px}
+  .hero-ad-play-text{font-size:.82rem;font-weight:800;letter-spacing:.01em;text-shadow:0 2px 10px rgba(0,0,0,.8)}
+  .hero-ad-bar{display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.6rem .8rem;background:#1a120c;border-top:1px solid #4a3729}
+  .hero-ad-kicker{margin:0;font-size:.82rem;font-weight:800;color:#ffb27a}
+  .hero-ad-sub{margin:.1rem 0 0;font-size:.68rem;color:#c2b3a5}
+  .hero-ad-pill{flex:none;font-size:.65rem;font-weight:800;color:#ffd8b5;border:1px solid #6b4c37;border-radius:9999px;padding:.15rem .5rem;direction:ltr}
+  @media(prefers-reduced-motion:reduce){.hero-ad-play-icon{transition:none}}
   .ad-video{height:11.25rem;border-radius:1rem;background:#000;cursor:pointer;flex:none;scroll-snap-align:start}
   @media(max-width:420px){.product-card-media{aspect-ratio:1.12}.product-card-content{gap:.48rem;padding:.58rem}.product-price{font-size:.78rem}}
   @media(prefers-reduced-motion:reduce){.product-card,.product-add-button{transition:none}}
@@ -111,6 +123,24 @@
   </div>
   <div id="filters" class="max-w-5xl mx-auto px-4 pb-3 flex gap-2 overflow-x-auto no-scroll"></div>
 </header>
+
+<!-- Ad film -->
+<section class="max-w-5xl mx-auto px-4 mt-3" aria-labelledby="heroAdKicker">
+  <div class="hero-ad">
+    <video id="heroAd" class="hero-ad-video" src="ads/ad-final.mp4" poster="ads/ad-final.jpg" preload="none" playsinline aria-label="إعلان SASCOFFE"></video>
+    <button id="heroAdPlay" type="button" class="hero-ad-play" aria-label="تشغيل إعلان SASCOFFE بالصوت">
+      <span class="hero-ad-play-icon" aria-hidden="true">▶</span>
+      <span class="hero-ad-play-text">شغّل الإعلان 🔊</span>
+    </button>
+    <div class="hero-ad-bar">
+      <div>
+        <p id="heroAdKicker" class="hero-ad-kicker">🎬 إعلان SASCOFFE</p>
+        <p class="hero-ad-sub">دوس على ▶ وشوف الإعلان بالصوت</p>
+      </div>
+      <span class="hero-ad-pill">0:40</span>
+    </div>
+  </div>
+</section>
 
 <div class="max-w-5xl mx-auto px-4 mt-3">
   <div class="relative rounded-2xl overflow-hidden shadow-md h-40 sm:h-56">
@@ -319,6 +349,22 @@
     <button id="sendOrderButton" onclick="sendOrder()" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-xl text-lg">إرسال الطلب عبر واتساب 📲</button>
   </div>
 </aside>
+<script>
+(function(){
+  var v=document.getElementById('heroAd'),b=document.getElementById('heroAdPlay');
+  if(!v||!b)return;
+  function start(){
+    b.hidden=true;
+    v.controls=true;
+    v.muted=false;
+    var p=v.play();
+    if(p&&p.catch)p.catch(function(){b.hidden=false;v.controls=true;});
+  }
+  b.addEventListener('click',function(){ if(v.ended){v.currentTime=0;} start(); });
+  v.addEventListener('ended',function(){ b.hidden=false; });
+  v.addEventListener('pause',function(){ if(!v.ended&&v.currentTime>0) b.hidden=true; });
+})();
+</script>
 <script src="storefront.js" defer></script>
 </body>
 </html>
