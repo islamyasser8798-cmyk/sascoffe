@@ -68,16 +68,12 @@
   .payment-detail-value{font-size:.95rem;font-weight:800}
   .hero-ad{position:relative;border-radius:1rem;overflow:hidden;background:#000;border:1px solid #4a3729;box-shadow:0 10px 26px rgba(0,0,0,.45)}
   .hero-ad-video{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#000}
-  .hero-ad-play{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.45rem;border:0;padding:0;cursor:pointer;color:#fff;background:linear-gradient(180deg,rgba(0,0,0,.10) 0%,rgba(0,0,0,.30) 55%,rgba(0,0,0,.62) 100%)}
-  .hero-ad-play-icon{display:grid;place-items:center;width:4.1rem;height:4.1rem;border-radius:9999px;background:linear-gradient(135deg,#f26a1b,#c2410c);font-size:1.55rem;line-height:1;padding-inline-start:.22rem;box-shadow:0 8px 22px rgba(0,0,0,.5),0 0 0 6px rgba(242,106,27,.22);transition:transform .15s ease}
-  .hero-ad-play:hover .hero-ad-play-icon{transform:scale(1.07)}
-  .hero-ad-play:focus-visible{outline:3px solid #ffd8b5;outline-offset:-3px}
-  .hero-ad-play-text{font-size:.82rem;font-weight:800;letter-spacing:.01em;text-shadow:0 2px 10px rgba(0,0,0,.8)}
-  .hero-ad-bar{display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.6rem .8rem;background:#1a120c;border-top:1px solid #4a3729}
-  .hero-ad-kicker{margin:0;font-size:.82rem;font-weight:800;color:#ffb27a}
-  .hero-ad-sub{margin:.1rem 0 0;font-size:.68rem;color:#c2b3a5}
-  .hero-ad-pill{flex:none;font-size:.65rem;font-weight:800;color:#ffd8b5;border:1px solid #6b4c37;border-radius:9999px;padding:.15rem .5rem;direction:ltr}
-  @media(prefers-reduced-motion:reduce){.hero-ad-play-icon{transition:none}}
+  .hero-ad-sound{position:absolute;inset-inline-start:.55rem;bottom:.55rem;display:flex;align-items:center;justify-content:center;width:2.3rem;height:2.3rem;padding:0;border:1px solid rgba(255,255,255,.38);border-radius:9999px;background:rgba(0,0,0,.55);color:#fff;font-size:1rem;line-height:1;cursor:pointer;transition:background .15s ease,transform .15s ease}
+  .hero-ad-sound:hover{background:rgba(242,106,27,.88)}
+  .hero-ad-sound:active{transform:scale(.94)}
+  .hero-ad-sound:focus-visible{outline:3px solid #ffd8b5;outline-offset:2px}
+  .hero-ad-sound[aria-pressed="true"]{background:rgba(242,106,27,.88)}
+  @media(prefers-reduced-motion:reduce){.hero-ad-sound{transition:none}}
   .ad-video{height:11.25rem;border-radius:1rem;background:#000;cursor:pointer;flex:none;scroll-snap-align:start}
   @media(max-width:420px){.product-card-media{aspect-ratio:1.12}.product-card-content{gap:.48rem;padding:.58rem}.product-price{font-size:.78rem}}
   @media(prefers-reduced-motion:reduce){.product-card,.product-add-button{transition:none}}
@@ -125,20 +121,10 @@
 </header>
 
 <!-- Ad film -->
-<section class="max-w-5xl mx-auto px-4 mt-3" aria-labelledby="heroAdKicker">
+<section class="max-w-5xl mx-auto px-4 mt-3" aria-label="إعلان SASCOFFE">
   <div class="hero-ad">
-    <video id="heroAd" class="hero-ad-video" src="ads/ad-final.mp4" poster="ads/ad-final.jpg" preload="none" playsinline aria-label="إعلان SASCOFFE"></video>
-    <button id="heroAdPlay" type="button" class="hero-ad-play" aria-label="تشغيل إعلان SASCOFFE بالصوت">
-      <span class="hero-ad-play-icon" aria-hidden="true">▶</span>
-      <span class="hero-ad-play-text">شغّل الإعلان 🔊</span>
-    </button>
-    <div class="hero-ad-bar">
-      <div>
-        <p id="heroAdKicker" class="hero-ad-kicker">🎬 إعلان SASCOFFE</p>
-        <p class="hero-ad-sub">دوس على ▶ وشوف الإعلان بالصوت</p>
-      </div>
-      <span class="hero-ad-pill">0:40</span>
-    </div>
+    <video id="heroAd" class="hero-ad-video" src="ads/ad-final.mp4" poster="ads/ad-final.jpg" autoplay muted playsinline webkit-playsinline controls preload="auto" aria-label="إعلان SASCOFFE"></video>
+    <button id="heroAdSound" type="button" class="hero-ad-sound" aria-label="تشغيل صوت الإعلان" aria-pressed="false"><span aria-hidden="true">🔇</span></button>
   </div>
 </section>
 
@@ -351,18 +337,31 @@
 </aside>
 <script>
 (function(){
-  var v=document.getElementById('heroAd'),b=document.getElementById('heroAdPlay');
-  if(!v||!b)return;
-  function start(){
-    b.hidden=true;
-    v.controls=true;
-    v.muted=false;
-    var p=v.play();
-    if(p&&p.catch)p.catch(function(){b.hidden=false;v.controls=true;});
+  var v=document.getElementById('heroAd'),s=document.getElementById('heroAdSound');
+  if(!v)return;
+  v.muted=true;
+  v.controls=true;
+  function play(){ if(v.ended)return; var p=v.play(); if(p&&p.catch)p.catch(function(){}); }
+  play();
+  window.addEventListener('pageshow',play);
+  window.addEventListener('load',play);
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) play(); });
+  function paint(){
+    if(!s)return;
+    var muted=v.muted;
+    s.setAttribute('aria-pressed', muted?'false':'true');
+    s.setAttribute('aria-label', muted?'تشغيل صوت الإعلان':'كتم صوت الإعلان');
+    var icon=s.firstElementChild; if(icon) icon.textContent = muted?'🔇':'🔊';
   }
-  b.addEventListener('click',function(){ if(v.ended){v.currentTime=0;} start(); });
-  v.addEventListener('ended',function(){ b.hidden=false; });
-  v.addEventListener('pause',function(){ if(!v.ended&&v.currentTime>0) b.hidden=true; });
+  if(s){
+    s.addEventListener('click',function(){
+      if(v.muted){ v.muted=false; if(v.paused) play(); } else { v.muted=true; }
+      paint();
+    });
+    v.addEventListener('volumechange',paint);
+    paint();
+  }
+  v.addEventListener('ended',function(){ v.controls=true; });
 })();
 </script>
 <script src="storefront.js" defer></script>
