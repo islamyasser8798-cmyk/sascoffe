@@ -33,6 +33,29 @@
   ];
   var BAD = /Women|U-1\d|U-2\d|NCAA|Youth|Reserve/i;
 
+  // ---- شاهد رسميًا: مصدر رسمي لكل مسابقة (روابط متحقق منها) ----
+  var OFFICIAL = {
+    0:  { name:"Kora Plus",        url:"https://www.koraplus.com/" },
+    1:  { name:"CAF",              url:"https://www.cafonline.com/" },
+    2:  { name:"CAF",              url:"https://www.cafonline.com/" },
+    3:  { name:"CAF",              url:"https://www.cafonline.com/" },
+    4:  { name:"FIFA",             url:"https://www.fifa.com/" },
+    5:  { name:"UEFA",             url:"https://www.uefa.com/" },
+    6:  { name:"UEFA",             url:"https://www.uefa.com/" },
+    7:  { name:"UEFA",             url:"https://www.uefa.com/" },
+    8:  { name:"UEFA",             url:"https://www.uefa.com/" },
+    10: { name:"Premier League",   url:"https://www.premierleague.com/" },
+    11: { name:"LALIGA",           url:"https://www.laliga.com/" },
+    13: { name:"Bundesliga",       url:"https://www.bundesliga.com/" },
+    14: { name:"Ligue 1",          url:"https://www.ligue1.com/" },
+    15: { name:"Saudi Pro League", url:"https://www.spl.com.sa/" }
+  };
+  // ---- أماكن محدودة لكل ماتش ----
+  var SEATS_PER_MATCH = 24;       // سعة الأماكن لكل ماتش
+  var SEATS_MAX_BOOKING = 6;      // أقصى عدد أماكن في الحجز الواحد
+  var SEATS_URL = "https://script.google.com/macros/s/AKfycbwWUwHmEgfkv-qx6eW2KZYKD6yfB_Hb14cX1ADDUPMWAZ6P0-6x58BQK0EfI_rKozn6/exec?action=seats";
+  var seatCounts = null, seatStamp = 0;
+
   // ---- أسماء الفرق بالعربي: قاموس كبير + تحويل صوتي لأي فريق مش موجود ----
   var AR_RAW = {
     // الدوري المصري
@@ -310,6 +333,27 @@
   function timeAr(d){ return new Intl.DateTimeFormat("ar-EG",{timeZone:TZ,hour:"numeric",minute:"2-digit",hour12:true}).format(d); }
   function dayLabelAr(ymd){ var a = ymd.split("-"); return new Intl.DateTimeFormat("ar-EG",{timeZone:"UTC",weekday:"long",day:"numeric",month:"long"}).format(new Date(Date.UTC(+a[0],+a[1]-1,+a[2],12))); }
   function esc(s){ return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+  function arNum(n){ return Number(n).toLocaleString("ar-EG"); }
+  function watchFor(e){
+    var o = OFFICIAL[e.li];
+    if (o) return o;
+    var m = /^e(\d+)$/.exec(String(e.id||""));
+    if (m) return { name:"ESPN", url:"https://www.espn.com/soccer/match/_/gameId/"+m[1] };
+    return { name:"ESPN", url:"https://www.espn.com/soccer/" };
+  }
+  function seatKey(e){ return footballDay(e.t)+"|"+tn(e.home)+" × "+tn(e.away); }
+  function loadSeats(force){
+    if (!force && seatStamp && Date.now()-seatStamp < 60000) return Promise.resolve(seatCounts);
+    return fetch(SEATS_URL+"&_="+Math.floor(Date.now()/60000), {cache:"no-store"})
+      .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function(j){ seatCounts = (j && j.ok && j.counts) ? j.counts : null; seatStamp = Date.now(); return seatCounts; })
+      .catch(function(){ seatCounts = null; seatStamp = Date.now(); return null; });
+  }
+  function seatsLeft(e){
+    if (!seatCounts) return null;
+    var used = Number(seatCounts[seatKey(e)] || 0);
+    return Math.max(0, SEATS_PER_MATCH - used);
+  }
 
   function leagueOf(note){
     if (!note || BAD.test(note)) return null;
@@ -386,7 +430,7 @@
       '<button id="matchesClose" type="button" aria-label="إغلاق" class="w-10 h-10 shrink-0 rounded-full text-xl" style="background:#302217">✕</button></div>' +
       '<div class="flex gap-2 mt-3" id="matchesTabs"></div>' +
       '<div id="matchesBody" class="mt-3 space-y-4"></div>' +
-      '<p class="text-[11px] text-center mt-4" style="color:#c2b3a5">احجز مكانك قدام الشاشة من زر "احجز مكان" • الحجز بيتأكد بعد رد الفرع على واتساب</p>' +
+      '<p class="text-[11px] text-center mt-4 leading-5" style="color:#c2b3a5">احجز مكانك قدام الشاشة من زر "احجز مكان" • الأماكن محدودة: '+arNum(SEATS_PER_MATCH)+' مكان لكل ماتش • "شاهد رسميًا" بيفتح المصدر الرسمي للمسابقة • الحجز بيتأكد بعد رد الفرع على واتساب</p>' +
       '</section>';
     document.body.appendChild(m);
     b.addEventListener("click", openPanel);
@@ -401,6 +445,7 @@
       var bt = e.target.closest("[data-tab]"); if (!bt) return; tab = +bt.getAttribute("data-tab"); render();
     });
     load(false).then(updateBadge).catch(function(){});
+    loadSeats(false);
   }
 
   function dayEvents(n){
@@ -428,9 +473,18 @@
       var live = e.state==="in", done = e.state==="post";
       var mid = (live||done) ? '<span class="font-extrabold text-lg tabular-nums" dir="ltr">'+esc(e.hs)+' - '+esc(e.as)+'</span>' : '<span class="font-extrabold text-base">'+timeAr(e.t)+'</span>';
       var badge = live ? '<span class="text-[10px] font-bold text-white rounded px-1.5" style="background:#dc2626">لايف '+esc(e.clock||"")+'</span>' : (done ? '<span class="text-[10px]" style="color:#c2b3a5">انتهت</span>' : '');
-      var btn = done ? '' : '<button type="button" data-book="'+esc(e.id)+'" class="shrink-0 rounded-xl bg-green-600 hover:bg-green-700 text-white text-xs font-bold px-3 py-2">احجز مكان</button>';
+      var left = seatsLeft(e), full = left !== null && left <= 0, side = '';
+      if (!done) {
+        side += full
+          ? '<span class="block shrink-0 rounded-xl px-2 py-2 text-center text-xs font-bold" style="background:#3a2a20;color:#e7c9b8">اكتمل العدد</span>'
+          : '<button type="button" data-book="'+esc(e.id)+'" class="block w-full shrink-0 rounded-xl bg-green-600 hover:bg-green-700 text-white text-xs font-bold px-2 py-2">احجز مكان</button>';
+        side += '<span class="block text-[10px] text-center mt-1" style="color:'+(full?'#f87171':'#9ec99a')+'">'+(left!==null ? 'متبقي '+arNum(left)+' من '+arNum(SEATS_PER_MATCH) : arNum(SEATS_PER_MATCH)+' مكان')+'</span>';
+        var w = watchFor(e);
+        side += '<a href="'+esc(w.url)+'" target="_blank" rel="noopener noreferrer" title="المصدر الرسمي: '+esc(w.name)+'" class="block shrink-0 rounded-xl text-center text-[11px] font-bold px-2 py-1.5 mt-1" style="background:#302217;color:#fdba74;border:1px solid #4a3729">شاهد رسميًا ↗</a>';
+      }
       html += '<div class="rounded-xl p-3 flex items-center gap-2" style="background:#18120e;border:1px solid #4a3729">' +
-        '<div class="flex-1 min-w-0"><div class="flex items-center justify-between gap-2 text-sm font-bold"><span class="truncate">'+esc(tn(e.home))+'</span><span class="text-center shrink-0 flex flex-col items-center">'+mid+badge+'</span><span class="truncate text-left">'+esc(tn(e.away))+'</span></div></div>' + btn + '</div>';
+        '<div class="flex-1 min-w-0"><div class="flex items-center justify-between gap-2 text-sm font-bold"><span class="truncate">'+esc(tn(e.home))+'</span><span class="text-center shrink-0 flex flex-col items-center">'+mid+badge+'</span><span class="truncate text-left">'+esc(tn(e.away))+'</span></div></div>' +
+        '<div class="shrink-0 w-[104px]">' + side + '</div></div>';
     });
     body.innerHTML = html;
   }
@@ -444,7 +498,9 @@
     clearInterval(timer); timer = setInterval(function(){ refresh(false); }, 60000);
   }
   function refresh(force){
-    load(force).then(function(){ render(); updateBadge(); }).catch(function(){ if(!cache.events) render(true); });
+    Promise.all([load(force).catch(function(){ return null; }), loadSeats(force)])
+      .then(function(){ render(); updateBadge(); })
+      .catch(function(){ if(!cache.events) render(true); });
   }
   function closePanel(){
     var m = document.getElementById("matchesModal");
@@ -461,7 +517,14 @@
     set("date", p.year+"-"+p.month+"-"+p.day);
     set("time", p.hour+":"+p.minute);
     try { var c = JSON.parse(localStorage.getItem("sasc_customer")||"{}"); if (c.name && !f.elements.name.value) set("name", c.name); if (c.phone && !f.elements.phone.value) set("phone", c.phone); } catch(x){}
-    var g = f.elements.guests; if (g) g.focus();
+    var g = f.elements.guests, left = seatsLeft(e);
+    if (g) {
+      var cap = left !== null ? Math.max(1, Math.min(SEATS_MAX_BOOKING, left)) : SEATS_MAX_BOOKING;
+      g.max = String(cap); g.value = ""; g.placeholder = "من 1 إلى " + arNum(cap);
+      var lab = g.closest("label");
+      if (lab && lab.firstChild && lab.firstChild.nodeType === 3) lab.firstChild.nodeValue = "عدد الأماكن ";
+      g.focus();
+    }
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", ensureUI); else ensureUI();
