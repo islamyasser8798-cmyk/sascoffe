@@ -79,6 +79,11 @@
       function (e) { LOADING = false; ERR = (e && e.message) || "تعذر التحميل"; render(); });
   }
 
+  function ok_(o) {
+    if (!o) return false;
+    var n = String(o.ntfy || ""), k = String(o.hook || "");
+    return (n && n.indexOf("err") !== 0) || (k && k.indexOf("err") !== 0);
+  }
   function when(iso) {
     try {
       var d = new Date(iso);
@@ -123,8 +128,14 @@
       '<button class="b1" onclick="sasPushTest()">🔔 إرسال إشعار تجريبي</button>' +
       '</div>';
     if (INFO.last && INFO.last.out) {
-      var o = INFO.last.out;
-      h += '<div class="last">آخر إرسال: ' + E(when(INFO.last.at)) + ' — ntfy: ' + E(o.ntfy || "-") + ' — ' + E(o.ms) + 'ms</div>';
+      var o = INFO.last.out || {};
+      if (ok_(o)) {
+        h += '<div class="last">آخر إرسال: ' + E(when(INFO.last.at)) + ' — ntfy: ' + E(o.ntfy || "-") + ' — ' + E(o.ms) + 'ms</div>';
+      } else {
+        var why = String(o.ntfy || o.hook || "").replace(/^err:/, "");
+        var hint = /UrlFetchApp|الأذونات|permission|scope/i.test(why) ? "صلاحية جوجل ناقصة — محتاج موافقة مرة واحدة من صاحب الحساب." : why.slice(0, 110);
+        h += '<div class="last" style="color:#ffb3a5;direction:rtl;text-align:right">⚠️ آخر إرسال فشل (' + E(when(INFO.last.at)) + '): ' + E(hint) + '</div>';
+      }
     }
     h += '<div class="btns" style="margin-top:10px"><button class="b3" onclick="sasPushDisable()">إيقاف التنبيهات</button></div>';
     h += '</div>';
@@ -146,7 +157,7 @@
     T("⏳ بنبعت إشعار تجريبي...");
     srv("posPushTest", function (r) {
       if (r && r.ok === false) { T("الإشعارات مش مفعّلة"); return; }
-      T("اتبعت ✅ شوف موبايلك");
+      if (ok_(r)) T("اتبعت ✅ شوف موبايلك"); else T("⚠️ الإرسال فشل — التفاصيل تحت");
       load(true);
     }, function (e) { T("فشل الإرسال: " + ((e && e.message) || e)); });
   };

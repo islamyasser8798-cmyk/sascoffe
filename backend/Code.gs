@@ -1642,7 +1642,6 @@ function pushSend_(title, body, click) {
           title: title,
           message: body,
           priority: 5,
-          tags: ["bell"],
           click: click || STAFF_APP_URL,
           actions: [{ action: "view", label: "افتح اللوحة", url: click || STAFF_APP_URL, clear: true }]
         }),
