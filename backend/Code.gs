@@ -1,6 +1,10 @@
 /*************************************************
  * SASCOFFE Orders & Loyalty backend v4 (Google Apps Script)
  *
+ * v10 (Nov 30 2026): instant order alerts. Every new customer order fires a push
+ *  notification (ntfy.sh) so staff hear it even with the dashboard closed/locked.
+ *  Additive: if the push fails the order still goes through untouched.
+ *
  * v4 (Nov 29 2026): private staff dashboard (Google login only, not on the
  *  public site), reservations logged to a Reservations sheet with a
  *  confirmation status, and the public phone-based balance lookup removed.
@@ -591,6 +595,12 @@ function staffCall_(body) {
       case "posSettingsSet": r = posSettingsSet(a[0]); break;
       case "posCleanTest": r = posCleanTest(); break;
       case "posPurgeSale": r = posPurgeSale(a[0]); break;
+      // v10: تنبيهات الموبايل
+      case "posPushInfo": r = posPushInfo(); break;
+      case "posPushEnable": r = posPushEnable(); break;
+      case "posPushDisable": r = posPushDisable(); break;
+      case "posPushTest": r = posPushTest(); break;
+      case "posPurgeOrder": r = posPurgeOrder(a[0]); break;
       default: return { ok: false, error: "unknown_fn" };
     }
     return { ok: true, result: r === undefined ? null : r };
@@ -619,7 +629,7 @@ function doGet(e) {
       if (isStaff_()) return HtmlService.createHtmlOutput(DASH_HTML).setTitle("SASCOFFE | لوحة الموظفين").addMetaTag("viewport", "width=device-width, initial-scale=1").setXFrameOptionsMode(HtmlService.XFrameOptionsMode.DEFAULT);
       a = "ping";
     }
-    if (a === "ping") return json_({ ok: true, service: "sascoffe-loyalty", version: 9, time: new Date().toISOString() });
+    if (a === "ping") return json_({ ok: true, service: "sascoffe-loyalty", version: 10, time: new Date().toISOString() });
     if (a === "track") {
       var onum = String(e.parameter.order || "").replace(/\D/g, "").slice(0, 8);
       if (!onum) return json_({ ok: false, error: "bad_order" });
@@ -666,8 +676,10 @@ function doPost(e) {
       // Order is recorded as pending. Points are awarded ONLY when staff
       // confirms the order (sets status to "تم" in the sheet).
       var osh_ = ss.getSheetByName("Orders"); if (!osh_.getRange(1, 9).getValue()) osh_.getRange(1, 9).setValue("details");
-      osh_.appendRow([new Date(), next, phoneCell_(phone), String(body.name || ""), Number(body.total) || 0, "pending", "", "", cleanDetails_(body)]);
+      var det_ = cleanDetails_(body);
+      osh_.appendRow([new Date(), next, phoneCell_(phone), String(body.name || ""), Number(body.total) || 0, "pending", "", "", det_]);
       var refRec = recordReferral_(ss, next, phone, body.referral);
+      notifyNewOrder_(next, phone, String(body.name || ""), Number(body.total) || 0, det_); // v10: instant alert, never throws
       return json_({ ok: true, orderNumber: next, status: "pending", points: getPoints_(ss, phone).points, referral: refRec ? refRec.status : "" });
     }
 
@@ -1598,3 +1610,129 @@ function posCleanTest() {
   Logger.log("removed " + removed);
   return removed;
 }
+
+/*************************************************
+ * v10: instant order alerts (ntfy push)
+ *  A new customer order calls notifyNewOrder_, which posts to ntfy.sh.
+ *  Nothing here can break the order: every network call is wrapped.
+ *************************************************/
+var NTFY_BASE = "https://ntfy.sh";
+var STAFF_APP_URL = "https://islamyasser8798-cmyk.github.io/sascoffe/staff/";
+
+function pushProps_() { return PropertiesService.getScriptProperties(); }
+function pushTopic_() { return String(pushProps_().getProperty("PUSH_TOPIC") || "").trim(); }
+function pushHook_() { return String(pushProps_().getProperty("PUSH_HOOK") || "").trim(); }
+function pushNewTopic_() {
+  var abc = "abcdefghjkmnpqrstuvwxyz23456789", s = "";
+  for (var i = 0; i < 10; i++) s += abc.charAt(Math.floor(Math.random() * abc.length));
+  return "sascoffe-" + s;
+}
+
+// Sends one alert to every configured channel. Returns what each channel answered.
+function pushSend_(title, body, click) {
+  var out = { ntfy: "", hook: "", ms: 0 }, t0 = Date.now();
+  var topic = pushTopic_();
+  if (topic) {
+    try {
+      var res = UrlFetchApp.fetch(NTFY_BASE + "/", {
+        method: "post",
+        contentType: "application/json",
+        payload: JSON.stringify({
+          topic: topic,
+          title: title,
+          message: body,
+          priority: 5,
+          tags: ["bell"],
+          click: click || STAFF_APP_URL,
+          actions: [{ action: "view", label: "افتح اللوحة", url: click || STAFF_APP_URL, clear: true }]
+        }),
+        muteHttpExceptions: true
+      });
+      out.ntfy = res.getResponseCode();
+    } catch (e) { out.ntfy = "err:" + String((e && e.message) || e); }
+  }
+  var hook = pushHook_();
+  if (hook) {
+    try {
+      var r2 = UrlFetchApp.fetch(hook, {
+        method: "post", contentType: "application/json",
+        payload: JSON.stringify({ text: title + "\n" + body }), muteHttpExceptions: true
+      });
+      out.hook = r2.getResponseCode();
+    } catch (e2) { out.hook = "err:" + String((e2 && e2.message) || e2); }
+  }
+  out.ms = Date.now() - t0;
+  try { pushProps_().setProperty("PUSH_LAST", JSON.stringify({ at: new Date().toISOString(), title: title, body: body, out: out })); } catch (e3) {}
+  return out;
+}
+
+// Called from doPost/newOrder. Never throws, never blocks the order for long.
+function notifyNewOrder_(num, phone, name, total, detailsJson) {
+  try {
+    var d = {};
+    try { d = JSON.parse(String(detailsJson || "{}")) || {}; } catch (e0) {}
+    var lines = [];
+    if (name) lines.push("العميل: " + name);
+    if (phone) lines.push("الموبايل: " + phone);
+    if (d.type) lines.push(d.type === "delivery" ? "توصيل 🛵" : "استلام من الفرع 🏪");
+    if (d.addr) lines.push(String(d.addr).slice(0, 140));
+    var it = d.items || [], rows = [];
+    for (var i = 0; i < it.length && i < 12; i++) rows.push("• " + it[i].n + " ×" + it[i].q);
+    if (rows.length) lines.push(rows.join("\n"));
+    lines.push("الإجمالي: " + total + " ج");
+    return pushSend_("🔔 أوردر جديد #" + num + " — " + total + " ج", lines.join("\n"), STAFF_APP_URL);
+  } catch (e) { return null; }
+}
+
+// ---- dashboard panel (called by staff/push.js) ----
+function posPushInfo() {
+  assertStaff_();
+  var last = null;
+  try { last = JSON.parse(pushProps_().getProperty("PUSH_LAST") || "null"); } catch (e) {}
+  var t = pushTopic_();
+  return {
+    enabled: !!t,
+    topic: t,
+    link: t ? ("ntfy://ntfy.sh/" + t) : "",
+    web: t ? (NTFY_BASE + "/" + t) : "",
+    hook: !!pushHook_(),
+    last: last,
+    staffUrl: STAFF_APP_URL
+  };
+}
+function posPushEnable() {
+  assertStaff_();
+  var t = pushTopic_() || pushNewTopic_();
+  pushProps_().setProperty("PUSH_TOPIC", t);
+  return posPushInfo();
+}
+function posPushDisable() { assertStaff_(); pushProps_().deleteProperty("PUSH_TOPIC"); return posPushInfo(); }
+function posPushTest() {
+  assertStaff_();
+  if (!pushTopic_() && !pushHook_()) return { ok: false, error: "not_enabled" };
+  return pushSend_("🔔 تجربة: تنبيه الأوردرات شغال", "إشعار تجريبي من SASCOFFE. لو وصلك، التنبيهات شغالة ✅", STAFF_APP_URL);
+}
+
+// v10: remove one order row (test cleanup / mistaken entry) and roll the counter back if it was the newest.
+function posPurgeOrder(num) {
+  assertStaff_();
+  var ss = ss_();
+  var n = Number(num) || 0, removed = 0;
+  var sh = ss.getSheetByName("Orders");
+  if (sh) {
+    for (var i = sh.getLastRow(); i >= 2; i--) {
+      if (Number(sh.getRange(i, 2).getValue()) === n) { sh.deleteRow(i); removed++; }
+    }
+  }
+  var st = ss.getSheetByName("State"), nxt = 0;
+  if (st) {
+    nxt = Number(st.getRange(2, 2).getValue()) || 0;
+    if (removed && nxt === n + 1) { st.getRange(2, 2).setValue(n); nxt = n; }
+  }
+  bump_();
+  return { removed: removed, next: nxt };
+}
+
+
+// v10: the Apps Script dashboard loads the same alert panel as the installed PWA.
+try { DASH_HTML = DASH_HTML.replace("</body>", "<script src=\"" + STAFF_APP_URL + "push.js\"></script></body>"); } catch (eDash) {}
