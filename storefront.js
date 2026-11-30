@@ -413,6 +413,14 @@ openReservationBtn.addEventListener("click", () => {
   const now = new Date();
   const localToday = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   $("#reservationDate").min = localToday;
+  // Reset the seats field to the normal table-booking range (a match booking narrows it to 6).
+  const guestsInput = reservationForm.elements.guests;
+  if (guestsInput) {
+    guestsInput.max = "30";
+    guestsInput.placeholder = "من 1 إلى 30";
+    const guestsLabel = guestsInput.closest("label");
+    if (guestsLabel && guestsLabel.firstChild && guestsLabel.firstChild.nodeType === 3) guestsLabel.firstChild.nodeValue = "عدد الأشخاص ";
+  }
   reservationStatus.textContent = "";
   reservationStatus.classList.add("hidden");
   reservationWhatsAppFallback.classList.add("hidden");
