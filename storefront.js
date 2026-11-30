@@ -353,24 +353,29 @@ async function trackOrder(silent){
 }
 
 async function checkPoints(){
-  const phone = normalizePhone($("#cPhone").value);
-  if (!/^01[0125]\d{8}$/.test(phone)) return alert("اكتب رقم موبايلك الصحيح في خانة رقم الموبايل الأول");
-  const lastOrder = String(store.get("sasc_lastorder") || "").replace(/\D/g, "");
+  // v5: مفيش استعلام عام لرصيد النقاط برقم الموبايل (حماية بيانات العملاء).
+  // الرصيد بيتأكد من الفرع أو واتساب، والمكافآت بتتسلم من الموظف.
   const box = $("#loyaltyResult");
   box.classList.remove("hidden");
-  box.innerHTML = '<p class="text-stone-500">⏳ بنجيب نقاطك…</p>';
-  let data = null;
-  try { data = await backendGet(lastOrder ? { action: "points", phone, order: lastOrder } : { action: "points", phone }); } catch (e) { data = null; }
-  if (!data || !data.ok) {
-    const locked = data && (data.error === "staff_only" || data.error === "need_order");
-    box.innerHTML = locked
-      ? '<p class="text-stone-500">عرض النقاط على الموقع متوقف مؤقتًا لحماية بيانات العملاء. رصيدك محفوظ باسم رقمك — اسأل الموظف في الفرع وهو هيقولك رصيدك، أو كلمنا على واتساب.</p>'
-      : '<p class="text-stone-500">نظام النقاط مش متاح دلوقتي — جرب بعد شوية. طلبك هيشتغل عادي.</p>';
-    return;
-  }
-  box.innerHTML = pointsHtml(data);
-  try { store.set("sasc_points", JSON.stringify({ at: Date.now(), phone, points: Number(data.points) || 0, rewards: data.rewards || {} })); } catch (e) {}
-  try { window.dispatchEvent(new CustomEvent("sasc:points", { detail: data })); } catch (e) {}
+  const phone = normalizePhone($("#cPhone").value);
+  const valid = /^01[0125]\d{8}$/.test(phone);
+  box.innerHTML = pointsHtml({ points: null, phone: valid ? phone : "" });
+  try { window.dispatchEvent(new CustomEvent("sasc:pointsInfo")); } catch (e) {}
+}
+
+function pointsHtml(data){
+  const pts = data && data.points != null ? Number(data.points) : null;
+  const list = REWARDS;
+  const rows = list.map(r => `<div class="flex items-center justify-between gap-2 bg-white rounded-lg px-2 py-1.5 border border-stone-200">
+      <span class="text-xs font-bold">${r.emoji} ${escapeHtml(r.label)} <span class="text-stone-500 font-normal">(${Number(r.cost).toLocaleString("ar-EG")} نقطة)</span></span>
+      <span class="text-xs font-bold text-stone-400">بتتسلم من الفرع</span>
+    </div>`).join("");
+  const balance = pts == null
+    ? `<p class="text-xs text-stone-500">رصيدك بيتأكد من الفرع أو من واتساب — مفيش عرض للرصيد على الموقع لحماية بياناتك.</p>`
+    : `<p class="font-extrabold">⭐ رصيدك: ${pts.toLocaleString("ar-EG")} نقطة</p>`;
+  const wa = `<a href="https://wa.me/${WA_NUMBER}?text=${encodeURIComponent("عايز أعرف رصيد نقاطي في SASCOFFE")}" target="_blank" rel="noopener noreferrer" class="mt-1 inline-block rounded-lg bg-green-600 px-3 py-1.5 text-[11px] font-bold text-white">💬 اسأل عن رصيدك على واتساب</a>`;
+  return balance + `<div class="space-y-1.5 mt-1.5">` + rows + `</div>` + wa +
+    `<p class="text-[11px] text-stone-500 pt-1">كل طلب مؤكد = 10 نقاط. المكافأة بتستلمها من الموظف في الفرع — اذكر رقم موبايلك وهو يخصمها لك.</p>`;
 }
 
 function pointsHtml(data){
