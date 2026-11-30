@@ -11,7 +11,7 @@
   "use strict";
 
   const STAGE = {
-    deal: false,        // محتاج: الأصناف + نسبة الخصم + مدة العرض + أقصى كمية
+    deal: true,         // شغّال: 20% على مشروب واحد بيتغير كل يوم، أقصى 2 للطلب
     referral: false,    // محتاج: نسبة خصم صاحب الكود + مكافأة صاحب الكود
     bestsellers: false, // محتاج: إحصائيات أوردرات حقيقية من الفرع
     reviews: false,     // محتاج: باك-إند لحفظ التقييمات + مراجعة الموظف
@@ -21,7 +21,7 @@
   };
 
   // شروط العرض لما يتفتح (بتتظبط من الفرع)
-  const DEAL = { percent: 0, pool: [], maxQty: 2, endsAt: "" };
+  const DEAL = { percent: 20, pool: [41, 31, 16, 5, 13, 20, 44, 3], maxQty: 2 };
   // شروط الإحالة لما تتفتح
   const REFERRAL = { friendPercent: 0, referrerPoints: 0 };
 
@@ -214,8 +214,10 @@
   const appliedRef = () => store.get(REF_KEY) || "";
   const setAppliedRef = (c) => { if (c) store.set(REF_KEY, c); else store.del(REF_KEY); };
   function friendPercent() { return Number(REFERRAL.friendPercent) || (previewOn("referral") ? 10 : 0); }
+  function dealInCart() { return cart.some((i) => String(i.key).indexOf("deal|" + dayKey() + "|") === 0); }
   function referralDiscount() {
     if (!on("referral") || !appliedRef() || friendPercent() <= 0) return 0;
+    if (dealInCart()) return 0; // مفيش جمع بين عرض اليوم وكود الإحالة
     return Math.round(total() * friendPercent() / 100);
   }
   function renderRefBox() {
