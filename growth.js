@@ -12,9 +12,9 @@
 
   const STAGE = {
     deal: true,         // شغّال: 20% على مشروب واحد بيتغير كل يوم، أقصى 2 للطلب
-    referral: false,    // محتاج: نسبة خصم صاحب الكود + مكافأة صاحب الكود
-    bestsellers: false, // محتاج: إحصائيات أوردرات حقيقية من الفرع
-    reviews: false,     // محتاج: باك-إند لحفظ التقييمات + مراجعة الموظف
+    referral: true,     // شغّال: 10% للصاحب على أول طلب + 50 نقطة لصاحب الكود بعد تأكيد الموظف
+    bestsellers: true,  // شغّال: من أوردرات حقيقية (بيظهر بعد 5 أوردرات)
+    reviews: true,      // شغّال: 4-5 نجوم بتتنشر، الأقل بيراجعها الموظف
     upsell: true,
     loyaltyInfo: true,
     orderReady: true
@@ -23,7 +23,7 @@
   // شروط العرض لما يتفتح (بتتظبط من الفرع)
   const DEAL = { percent: 20, pool: [41, 31, 16, 5, 13, 20, 44, 3], maxQty: 2 };
   // شروط الإحالة لما تتفتح
-  const REFERRAL = { friendPercent: 0, referrerPoints: 0 };
+  const REFERRAL = { friendPercent: 10, referrerPoints: 50 };
 
   const PREVIEW = /(^|[?&])preview=1(&|$)/.test(location.search);
   const previewOn = (key) => PREVIEW && Object.prototype.hasOwnProperty.call(STAGE, key);
@@ -162,11 +162,22 @@
   }
 
   /* ---------- الأكثر مبيعاً (مقفول لحد ما تيجي أرقام أوردرات حقيقية) ---------- */
+  const BEST_MIN_ORDERS = 5;
+  let bestData = null;
+  async function loadBest() {
+    if (!on("bestsellers")) return;
+    try { bestData = await backendGet({ action: "best" }, 8000); } catch (e) { bestData = null; }
+    renderBestsellers();
+  }
   function renderBestsellers() {
     const section = $q("#bestSection");
     if (!section) return;
     if (!on("bestsellers")) { section.classList.add("hidden"); return; }
-    const list = (window.SASCOFFE_BESTSELLERS || []).map(byId).filter(Boolean);
+    let list = [];
+    if (previewOn("bestsellers") && !STAGE.bestsellers) list = [3, 41, 31, 5].map(byId).filter(Boolean);
+    else if (bestData && bestData.ok && bestData.orders >= BEST_MIN_ORDERS) {
+      list = (bestData.items || []).filter((it) => it.q >= 2).map((it) => { const m = products.filter((p) => p.name === it.n); return m.length === 1 ? m[0] : null; }).filter(Boolean).slice(0, 4);
+    }
     if (!list.length) { section.classList.add("hidden"); return; }
     $q("#bestGrid").innerHTML = list.map((p) => {
       const image = productImageFor(p);
@@ -210,7 +221,15 @@
     const digits = normalizePhone(raw);
     return /^01[0125]\d{8}$/.test(digits) ? digits : "";
   }
-  const ownCode = () => (customerPhone() ? "SC" + customerPhone().slice(-4) : "");
+  const CODE_KEY = "sasc_owncode";
+  const ownCode = () => { const p = customerPhone(); if (!p) return ""; try { const c = JSON.parse(store.get(CODE_KEY) || "null"); if (c && c.phone === p && /^SC\d{4}$/.test(c.code)) return c.code; } catch (e) {} return ""; };
+  async function registerOwnCode() {
+    const p = customerPhone();
+    if (!p || ownCode()) return;
+    let d = null;
+    try { d = await backendPost({ action: "refCode", phone: p }, 9000); } catch (e) { d = null; }
+    if (d && d.ok && /^SC\d{4}$/.test(d.code)) { store.set(CODE_KEY, JSON.stringify({ phone: p, code: d.code })); renderReferralCard(); }
+  }
   const appliedRef = () => store.get(REF_KEY) || "";
   const setAppliedRef = (c) => { if (c) store.set(REF_KEY, c); else store.del(REF_KEY); };
   function friendPercent() { return Number(REFERRAL.friendPercent) || (previewOn("referral") ? 10 : 0); }
@@ -242,10 +261,22 @@
         '<button type="button" id="refApply" class="shrink-0 rounded-lg bg-orange-600 px-3 py-1.5 text-xs font-bold text-white">تطبيق</button>' +
       "</div></div>";
     const apply = $q("#refApply"), input = $q("#refInput");
-    const submit = () => {
+    const submit = async () => {
       const code = String(input.value || "").trim().toUpperCase().replace(/\s/g, "");
       if (!/^SC\d{4}$/.test(code)) { toast("الكود بيتكون من SC و٤ أرقام"); return; }
       if (mine && code === mine) { toast("ده كودك انت — ابعت الكود لصاحبك"); return; }
+      const ph = customerPhone();
+      if (!ph) { toast("اكتب رقم موبايلك الأول عشان نتأكد من الكود"); return; }
+      if (PREVIEW) { setAppliedRef(code); renderCart(); return; }
+      apply.disabled = true;
+      let d = null;
+      try { d = await backendPost({ action: "refCheck", code: code, phone: ph }, 9000); } catch (e) { d = null; }
+      apply.disabled = false;
+      if (!d || !d.ok) { toast("مش عارفين نتأكد من الكود دلوقتي — جرب تاني"); return; }
+      if (!d.valid) {
+        const why = { unknown_code: "الكود ده مش موجود", own_code: "ده كودك انت", used_before: "الكود اتستخدم قبل كده على الرقم ده", not_first: "الكود لأول طلب بس", bad_phone: "رقم الموبايل مش صحيح" };
+        toast(why[d.reason] || "الكود مش صالح"); return;
+      }
       setAppliedRef(code);
       renderCart();
       toast("اتطبق كود الإحالة — خصم " + friendPercent() + "%");
@@ -454,6 +485,7 @@
   window.sascOnOrderPlaced = function () {
     setAppliedRef("");
     renderCart();
+    registerOwnCode();
   };
 
   /* ---------- بطاقة نقاط الولاء (شرح بس، مفيش استعلام عام برقم الموبايل) ---------- */
@@ -483,6 +515,7 @@
     window.__sascInit = true;
     renderDeal();
     renderBestsellers();
+    loadBest();
     renderUpsell();
     renderRefBox();
     renderReferralCard();
