@@ -589,6 +589,7 @@ function staffCall_(body) {
       case "posRedeem": r = posRedeem(a[0], a[1]); break;
       case "posPoints": r = posPoints(a[0]); break;
       case "posSettingsSet": r = posSettingsSet(a[0]); break;
+      case "posCleanTest": r = posCleanTest(); break;
       default: return { ok: false, error: "unknown_fn" };
     }
     return { ok: true, result: r === undefined ? null : r };
@@ -617,7 +618,7 @@ function doGet(e) {
       if (isStaff_()) return HtmlService.createHtmlOutput(DASH_HTML).setTitle("SASCOFFE | لوحة الموظفين").addMetaTag("viewport", "width=device-width, initial-scale=1").setXFrameOptionsMode(HtmlService.XFrameOptionsMode.DEFAULT);
       a = "ping";
     }
-    if (a === "ping") return json_({ ok: true, service: "sascoffe-loyalty", version: 7, time: new Date().toISOString() });
+    if (a === "ping") return json_({ ok: true, service: "sascoffe-loyalty", version: 8, time: new Date().toISOString() });
     if (a === "track") {
       var onum = String(e.parameter.order || "").replace(/\D/g, "").slice(0, 8);
       if (!onum) return json_({ ok: false, error: "bad_order" });
@@ -1572,6 +1573,10 @@ function posCleanTest() {
     var note = String(sh.getRange(i, 15).getValue()), cid = String(sh.getRange(i, 16).getValue());
     if (note.indexOf("TEST") >= 0 || cid.indexOf("TEST") >= 0) { sh.deleteRow(i); removed++; }
   }
+  var mv2 = posSheet_(ss, "POS_StockMoves", POS_MOVES_HEADER);
+  for (var j = mv2.getLastRow(); j >= 2; j--) if (String(mv2.getRange(j, 2).getValue()).indexOf("__TEST") === 0) mv2.deleteRow(j);
+  var stk2 = posSheet_(ss, "POS_Stock", POS_STOCK_HEADER);
+  for (var k = stk2.getLastRow(); k >= 2; k--) if (String(stk2.getRange(k, 1).getValue()).indexOf("__TEST") === 0) stk2.deleteRow(k);
   Logger.log("removed " + removed);
   return removed;
 }
