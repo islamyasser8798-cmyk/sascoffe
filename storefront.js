@@ -19,7 +19,7 @@ async function backendGet(params, timeoutMs){
   try { const r = await fetch(BACKEND_URL + "?" + new URLSearchParams(params), { signal: ctrl.signal }); return await r.json(); }
   finally { clearTimeout(t); }
 }
-const grandTotal = () => total();
+const grandTotal = () => Math.max(0, total() - (typeof window.sascDiscount === "function" ? (window.sascDiscount() || 0) : 0));
 const SUGAR = ["سادة","مظبوط","سكر زيادة"];
 const ICE = ["عادي","بدون ثلج","ثلج زيادة"];
 
@@ -188,7 +188,7 @@ const total = () => cart.reduce((s,i)=>s+i.price*i.qty,0);
 
 function renderCart(){
   $("#cartCount").textContent = cart.reduce((s,i)=>s+i.qty,0).toLocaleString("ar-EG");
-  $("#total").textContent = fmt(grandTotal());
+  $("#total").textContent = fmt(total());
   $("#transferSubtotal").textContent = cart.length ? fmt(grandTotal()) : "—";
   $("#transferTotal").textContent = cart.length ? fmt(grandTotal() + TRANSFER_FEE) : "أضف منتجات للسلة أولًا";
   $("#copyTransferDetailsButton").disabled = cart.length === 0;
@@ -202,6 +202,7 @@ function renderCart(){
         <button onclick="changeQty('${i.key.replace(/'/g,"\\'")}',1)" class="w-8 h-8 rounded-full bg-orange-600 text-white font-bold">+</button>
       </div>
     </div>`).join("") : `<p class="text-center text-stone-500 py-10">السلة فارغة ☕</p>`;
+  if (typeof window.sascRenderCartExtras === "function") { try { window.sascRenderCartExtras(); } catch (e) {} }
 }
 
 function selectTransferMethod(method){
@@ -259,7 +260,7 @@ async function sendOrder(){
   try {
     let orderInfo = null;
     try {
-      const res = await backendPost({ action: "newOrder", phone: normalizePhone(phone), name, total: grandTotal(), type: orderType, addr, pay: (selectedTransferMethod === "vodafone" ? "فودافون كاش" : selectedTransferMethod === "instapay" ? "إنستاباي" : "الدفع عند الاستلام"), items: cart.map(i => ({ n: i.name, q: i.qty, o: (i.opts || []).join("، "), p: i.price })) });
+      const res = await backendPost({ action: "newOrder", phone: normalizePhone(phone), name, total: grandTotal(), type: orderType, addr, pay: (selectedTransferMethod === "vodafone" ? "فودافون كاش" : selectedTransferMethod === "instapay" ? "إنستاباي" : "الدفع عند الاستلام"), items: cart.map(i => ({ n: i.name, q: i.qty, o: (i.opts || []).join("، "), p: i.price })), referral: (typeof window.sascReferralCode === "function" ? window.sascReferralCode() : "") });
       if (res && res.ok) orderInfo = res;
     } catch (e) { orderInfo = null; } // backend down: the order still goes through WhatsApp without a number
     const lines = cart.map(i => `• ${i.name} ×${i.qty.toLocaleString("ar-EG")}${i.opts.length ? " (" + i.opts.join("، ") + ")" : ""} — ${fmt(i.price * i.qty)}`);
@@ -277,6 +278,7 @@ async function sendOrder(){
       `💳 الدفع: ${payment}`,
       "🛒 الطلب:",
       ...lines,
+      ...(typeof window.sascOrderExtras === "function" ? window.sascOrderExtras() : []),
       `💰 الإجمالي: ${fmt(grandTotal())}`,
       orderInfo ? `⭐ نقاط الولاء: هتتحسب بعد تأكيد طلبك من الموظف` : "",
       `🕐 وقت الطلب: ${time}`
@@ -289,6 +291,7 @@ async function sendOrder(){
     const whatsappTab = window.open(whatsappUrl, "_blank");
     if (whatsappTab) whatsappTab.opener = null;
     else window.location.assign(whatsappUrl);
+    if (typeof window.sascOnOrderPlaced === "function") { try { window.sascOnOrderPlaced(orderInfo ? orderInfo.orderNumber : null); } catch (e) {} }
     if (orderInfo) {
       store.set("sasc_lastorder", String(orderInfo.orderNumber));
       const trackField = $("#trackInput");
@@ -345,26 +348,50 @@ async function trackOrder(silent){
   box.className = "mt-2 rounded-xl border px-3 py-2 text-sm " + (TRACK_CLASSES[meta.tone] || TRACK_CLASSES.wait);
   box.innerHTML = `<p class="font-extrabold">${meta.icon} طلب #${escapeHtml(String(data.orderNumber))}</p><p class="mt-0.5">${escapeHtml(data.statusLabel || "")}</p>${data.edited ? '<p class="mt-0.5">✏️ تم تعديل طلبك من الكافيه</p>' : ""}`;
   box.classList.remove("hidden");
+  try { window.dispatchEvent(new CustomEvent("sasc:track", { detail: data })); } catch (e) {}
   if (data.statusCode !== "delivered" && data.statusCode !== "cancelled" && Date.now() - trackStart < 900000) trackTimer = setTimeout(() => trackOrder(true), 20000);
 }
 
 async function checkPoints(){
   const phone = normalizePhone($("#cPhone").value);
   if (!/^01[0125]\d{8}$/.test(phone)) return alert("اكتب رقم موبايلك الصحيح في خانة رقم الموبايل الأول");
+  const lastOrder = String(store.get("sasc_lastorder") || "").replace(/\D/g, "");
   const box = $("#loyaltyResult");
   box.classList.remove("hidden");
   box.innerHTML = '<p class="text-stone-500">⏳ بنجيب نقاطك…</p>';
   let data = null;
-  try { data = await backendGet({ action: "points", phone }); } catch (e) { data = null; }
-  if (!data || !data.ok) { box.innerHTML = '<p class="text-stone-500">نظام النقاط مش متاح دلوقتي — جرب بعد شوية. طلبك هيشتغل عادي.</p>'; return; }
-  const rows = REWARDS.map(r => {
-    const can = data.points >= r.cost;
+  try { data = await backendGet(lastOrder ? { action: "points", phone, order: lastOrder } : { action: "points", phone }); } catch (e) { data = null; }
+  if (!data || !data.ok) {
+    const locked = data && (data.error === "staff_only" || data.error === "need_order");
+    box.innerHTML = locked
+      ? '<p class="text-stone-500">عرض النقاط على الموقع متوقف مؤقتًا لحماية بيانات العملاء. رصيدك محفوظ باسم رقمك — اسأل الموظف في الفرع وهو هيقولك رصيدك، أو كلمنا على واتساب.</p>'
+      : '<p class="text-stone-500">نظام النقاط مش متاح دلوقتي — جرب بعد شوية. طلبك هيشتغل عادي.</p>';
+    return;
+  }
+  box.innerHTML = pointsHtml(data);
+  try { store.set("sasc_points", JSON.stringify({ at: Date.now(), phone, points: Number(data.points) || 0, rewards: data.rewards || {} })); } catch (e) {}
+  try { window.dispatchEvent(new CustomEvent("sasc:points", { detail: data })); } catch (e) {}
+}
+
+function pointsHtml(data){
+  const pts = Number(data.points) || 0;
+  const rewards = data.rewards || {};
+  const list = Object.keys(rewards).length ? Object.keys(rewards).map(k => rewards[k]) : REWARDS;
+  const next = list.filter(r => pts < r.cost).sort((a, b) => a.cost - b.cost)[0] || null;
+  const prevCost = list.filter(r => pts >= r.cost).sort((a, b) => b.cost - a.cost)[0];
+  const floor = prevCost ? prevCost.cost : 0;
+  const pct = next ? Math.min(100, Math.round(((pts - floor) / Math.max(1, next.cost - floor)) * 100)) : 100;
+  const rows = list.map(r => {
+    const can = pts >= r.cost;
     return `<div class="flex items-center justify-between gap-2 bg-white rounded-lg px-2 py-1.5 border border-stone-200">
-      <span class="text-xs font-bold">${r.emoji} ${r.label} <span class="text-stone-500 font-normal">(${r.cost.toLocaleString("ar-EG")} نقطة)</span></span>
+      <span class="text-xs font-bold">${r.emoji || "🎁"} ${escapeHtml(r.label)} <span class="text-stone-500 font-normal">(${Number(r.cost).toLocaleString("ar-EG")} نقطة)</span></span>
       <span class="text-xs font-bold ${can ? "text-green-700" : "text-stone-400"}">${can ? "متاحة ليك ✅" : "لسه مش كفاية"}</span>
     </div>`;
   }).join("");
-  box.innerHTML = `<p class="font-extrabold">⭐ رصيدك: ${Number(data.points).toLocaleString("ar-EG")} نقطة</p>` + rows + `<p class="text-[11px] text-stone-500 pt-1">المكافأة بتستلمها من الموظف في الفرع — اذكر رقم موبايلك وهو يخصمها لك.</p>`;
+  const bar = `<div class="mt-1.5"><div class="h-2 w-full rounded-full bg-stone-200 overflow-hidden"><div class="h-full rounded-full bg-orange-500" style="width:${pct}%"></div></div>
+    <p class="mt-1 text-[11px] text-stone-500">${next ? `فاضل ${(next.cost - pts).toLocaleString("ar-EG")} نقطة على ${escapeHtml(next.label)}` : "وصلت لأعلى مكافأة 🎉"}</p></div>`;
+  return `<p class="font-extrabold">⭐ رصيدك: ${pts.toLocaleString("ar-EG")} نقطة</p>${bar}` + rows +
+    `<p class="text-[11px] text-stone-500 pt-1">المكافأة بتستلمها من الموظف في الفرع — اذكر رقم موبايلك وهو يخصمها لك.</p>`;
 }
 
 
@@ -471,6 +498,7 @@ fetch("products.json", { headers: { "Accept": "application/json" } })
       emoji: p.emoji, variants: (p.variants || []).map(v => [v.label, v.price])
     })));
     renderFilters(); renderProducts();
+    try { window.dispatchEvent(new Event("sasc:products")); } catch (e) {}
   })
   .catch(() => { $("#empty").textContent = "تعذر تحميل قائمة المنتجات حاليًا. حاول تحديث الصفحة."; $("#empty").classList.remove("hidden"); });
 
