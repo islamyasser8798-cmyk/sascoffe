@@ -629,7 +629,7 @@ function doGet(e) {
       if (isStaff_()) return HtmlService.createHtmlOutput(DASH_HTML).setTitle("SASCOFFE | لوحة الموظفين").addMetaTag("viewport", "width=device-width, initial-scale=1").setXFrameOptionsMode(HtmlService.XFrameOptionsMode.DEFAULT);
       a = "ping";
     }
-    if (a === "ping") return json_({ ok: true, service: "sascoffe-loyalty", version: 10, time: new Date().toISOString() });
+    if (a === "ping") return json_({ ok: true, service: "sascoffe-loyalty", version: 11, time: new Date().toISOString() });
     if (a === "track") {
       var onum = String(e.parameter.order || "").replace(/\D/g, "").slice(0, 8);
       if (!onum) return json_({ ok: false, error: "bad_order" });
@@ -1633,22 +1633,27 @@ function pushSend_(title, body, click) {
   var out = { ntfy: "", hook: "", ms: 0 }, t0 = Date.now();
   var topic = pushTopic_();
   if (topic) {
-    try {
-      var res = UrlFetchApp.fetch(NTFY_BASE + "/", {
-        method: "post",
-        contentType: "application/json",
-        payload: JSON.stringify({
-          topic: topic,
-          title: title,
-          message: body,
-          priority: 5,
-          click: click || STAFF_APP_URL,
-          actions: [{ action: "view", label: "افتح اللوحة", url: click || STAFF_APP_URL, clear: true }]
-        }),
-        muteHttpExceptions: true
-      });
-      out.ntfy = res.getResponseCode();
-    } catch (e) { out.ntfy = "err:" + String((e && e.message) || e); }
+    var payload = JSON.stringify({
+      topic: topic,
+      title: title,
+      message: body,
+      priority: 5,
+      click: click || STAFF_APP_URL,
+      actions: [{ action: "view", label: "افتح اللوحة", url: click || STAFF_APP_URL, clear: true }]
+    });
+    // ntfy.sh free tier rate-limits per publisher IP, so a burst can answer 429.
+    // One short retry recovers most of those without holding the order up for long.
+    for (var attempt = 0; attempt < 2; attempt++) {
+      try {
+        var res = UrlFetchApp.fetch(NTFY_BASE + "/", {
+          method: "post", contentType: "application/json", payload: payload, muteHttpExceptions: true
+        });
+        var code = res.getResponseCode();
+        out.ntfy = code;
+        if (code >= 200 && code < 300) break;
+      } catch (e) { out.ntfy = "err:" + String((e && e.message) || e); }
+      if (attempt === 0) { try { Utilities.sleep(3000); } catch (e2) {} }
+    }
   }
   var hook = pushHook_();
   if (hook) {
