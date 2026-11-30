@@ -88,7 +88,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 </script>
 <div id="alarm" onclick="ackAlarm(true)"></div>
 <header><div><h1>☕ SASCOFFE | لوحة الموظفين</h1><small id="upd">...</small></div>
-<div class="hb"><button id="snd" onclick="toggleSound()">🔕 فعّل الجرس</button><button class="btn g" onclick="load(true)">⟳</button></div></header>
+<div class="hb"><a class="btn" style="text-decoration:none;display:inline-block" href="pos.html">🧾 الكاشير</a><button id="snd" onclick="toggleSound()">🔕 فعّل الجرس</button><button class="btn g" onclick="load(true)">⟳</button></div></header>
 <nav id="nav"></nav>
 <main id="main"><div class="empty">⏳ جاري التحميل...</div></main>
 <div id="ov" onclick="if(event.target===this)closeInv()"></div>
