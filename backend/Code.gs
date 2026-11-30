@@ -629,7 +629,7 @@ function doGet(e) {
       if (isStaff_()) return HtmlService.createHtmlOutput(DASH_HTML).setTitle("SASCOFFE | لوحة الموظفين").addMetaTag("viewport", "width=device-width, initial-scale=1").setXFrameOptionsMode(HtmlService.XFrameOptionsMode.DEFAULT);
       a = "ping";
     }
-    if (a === "ping") return json_({ ok: true, service: "sascoffe-loyalty", version: 11, time: new Date().toISOString() });
+    if (a === "ping") return json_({ ok: true, service: "sascoffe-loyalty", version: 12, time: new Date().toISOString() });
     if (a === "track") {
       var onum = String(e.parameter.order || "").replace(/\D/g, "").slice(0, 8);
       if (!onum) return json_({ ok: false, error: "bad_order" });
@@ -1654,6 +1654,9 @@ function pushSend_(title, body, click) {
       } catch (e) { out.ntfy = "err:" + String((e && e.message) || e); }
       if (attempt === 0) { try { Utilities.sleep(3000); } catch (e2) {} }
     }
+    // Still throttled? Park it and let a one-shot trigger try again in a minute,
+    // so a burst of orders never loses an alert.
+    if (!(Number(out.ntfy) >= 200 && Number(out.ntfy) < 300)) pushQueueAdd_(title, body, click);
   }
   var hook = pushHook_();
   if (hook) {
@@ -1740,3 +1743,21 @@ function posPurgeOrder(num) {
 
 // v10: the Apps Script dashboard loads the same alert panel as the installed PWA.
 try { DASH_HTML = DASH_HTML.replace("</body>", "<script src=\"" + STAFF_APP_URL + "push.js\"></script></body>"); } catch (eDash) {}
+
+// ---- v11: delayed retry for a throttled alert ----
+function pushQueueAdd_(title, body, click) {
+  try {
+    var q = getJson_("PUSH_QUEUE", []);
+    q.push({ t: title, b: body, c: click, at: Date.now() });
+    putJson_("PUSH_QUEUE", q.slice(-5));
+    ScriptApp.getProjectTriggers().forEach(function (tr) {
+      if (tr.getHandlerFunction() === "pushFlushQueue_") ScriptApp.deleteTrigger(tr);
+    });
+    ScriptApp.newTrigger("pushFlushQueue_").timeBased().after(60 * 1000).create();
+  } catch (e) {}
+}
+function pushFlushQueue_() {
+  var q = getJson_("PUSH_QUEUE", []);
+  putJson_("PUSH_QUEUE", []);
+  for (var i = 0; i < q.length; i++) { try { pushSend_(q[i].t, q[i].b, q[i].c); } catch (e) {} }
+}
