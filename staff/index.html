@@ -96,7 +96,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 <div id="ov" onclick="if(event.target===this)closeInv()"></div>
 <div id="msg"></div>
 <script>
-var D=null,TAB="home",Q="",OF="active",RF="active",VER=null,KNOWN=null,KNOWNR=null,ALARM=[],AC=null,SOUND=false,RING=null,BLINK=null,BUSY=false;
+var D=null,TAB="home",Q="",OF="active",RF="active",VER=null,KNOWN=null,KNOWNR=null,ALARM=[],AC=null,SOUND=false,RING=null,BLINK=null,BUSY=false,POSD=null,POSERR=false;
 var TABS=[["home","الرئيسية"],["orders","الأوردرات"],["res","الحجوزات"],["loy","النقط"]];
 var ST_AR={pending:"جديد",confirmed:"مؤكد",preparing:"بيتحضر",ready:"جاهز",delivering:"في الطريق",delivered:"تم التسليم",cancelled:"ملغي",other:"أخرى"};
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
@@ -129,7 +129,8 @@ function detect(d){
  if(nw.length){toast("🔔 أوردر جديد #"+nw[0].number);showAlarm()}else showAlarm();
  if(nr.length){toast("📅 حجز جديد من "+nr[0].name);chime()}}
 /* ---------- data ---------- */
-function load(force){if(BUSY&&!force)return;BUSY=true;google.script.run.withSuccessHandler(function(d){BUSY=false;D=d;mergeLocalFees();VER=d.ver;$("upd").textContent="آخر تحديث: "+d.now;detect(d);render()}).withFailureHandler(function(e){BUSY=false;if(!D)$("main").innerHTML='<div class="empty">تعذر التحميل: '+esc(e.message||e)+'</div>'}).dashData()}
+function loadPos(){google.script.run.withSuccessHandler(function(p){POSD=p;POSERR=false;if(TAB=="home")render()}).withFailureHandler(function(){POSERR=true;if(TAB=="home")render()}).posData()}
+function load(force){if(BUSY&&!force)return;BUSY=true;loadPos();google.script.run.withSuccessHandler(function(d){BUSY=false;D=d;mergeLocalFees();VER=d.ver;$("upd").textContent="آخر تحديث: "+d.now;detect(d);render()}).withFailureHandler(function(e){BUSY=false;if(!D)$("main").innerHTML='<div class="empty">تعذر التحميل: '+esc(e.message||e)+'</div>'}).dashData()}
 function poll(){google.script.run.withSuccessHandler(function(v){if(VER!==null&&v!==VER)load()}).withFailureHandler(function(){}).pulse()}
 var TICK=0;setInterval(function(){TICK++;poll();if(TICK%10==0)load()},6000);
 function age(ts){if(!ts)return"";var m=Math.floor((Date.now()-ts)/60000);if(m<1)return"دلوقتي";if(m<60)return"من "+m+" دقيقة";var h=Math.floor(m/60);return h<24?"من "+h+" ساعة":"من "+Math.floor(h/24)+" يوم"}
@@ -163,7 +164,9 @@ function rCard(r){var b="";var i=esc(r.id);
  return '<div class="oc'+(r.code=="pending"?" new":"")+'"><div class="top"><span class="n" style="font-size:16px">'+i+'</span>'+badge(r.code,r.label)+'</div><div>'+esc(r.name)+' · <a class="num" href="tel:'+esc(r.phone)+'">'+esc(r.phone)+'</a></div><div>⚽ '+esc(r.match)+'</div><div class="meta">📅 '+esc(r.date)+' · 🕒 '+esc(r.time)+' · 👥 '+esc(r.guests)+'</div><div class="items">☕ '+esc(r.drinks)+(r.notes?'<br>📝 '+esc(r.notes):'')+'</div><div class="row">'+b+'</div></div>'}
 function cnt(a,fn){return a.filter(fn).length}
 function render(){nav();if(!D)return;var h="";
- if(TAB=="home"){var s=D.summary;h+='<div class="cards">'+c("أوردرات جديدة",s.pendingOrders,s.pendingOrders>0)+c("أوردرات النهارده",s.todayOrders)+c("مبيعات النهارده (ج)",s.todayTotal)+c("حجوزات جديدة",s.pendingRes,s.pendingRes>0)+c("حجوزات جاية مؤكدة",s.upcomingRes)+c("عملاء النقط",s.customers)+'</div>';
+ if(TAB=="home"){var s=D.summary;h+='<div class="cards">'+c("أوردرات جديدة",s.pendingOrders,s.pendingOrders>0)+c("أوردرات النهارده",s.todayOrders)+c("مبيعات الموقع النهارده (ج)",s.todayTotal)+c("حجوزات جديدة",s.pendingRes,s.pendingRes>0)+c("حجوزات جاية مؤكدة",s.upcomingRes)+c("عملاء النقط",s.customers)+'</div>';
+  if(POSD&&POSD.today){var pt=POSD.today;var sumAll=Math.round((Number(s.todayTotal||0)+Number(pt.total||0))*100)/100;h+='<h2>الكاشير النهارده</h2><div class="cards">'+c("فواتير الكاشير",pt.orders)+c("مبيعات الكاشير (ج)",pt.total)+c("كاش في الدرج (ج)",pt.cash)+c("إجمالي النهارده موقع + كاشير (ج)",sumAll)+'</div>'+(POSD.shift?'<div class="empty">وردية مفتوحة من '+esc(POSD.shift.opened)+' · '+esc(POSD.shift.orders)+' فاتورة · '+esc(POSD.shift.total)+' ج</div>':'<div class="empty">مفيش وردية كاشير مفتوحة</div>')}
+  else if(POSERR)h+='<div class="empty">أرقام الكاشير مش ظاهرة دلوقتي</div>';
   var po=D.orders.filter(function(o){return o.code=="pending"}).slice(0,8),pr=D.reservations.filter(function(r){return r.code=="pending"}).slice(0,8);
   h+='<h2>أوردرات جديدة</h2>'+(po.length?'<div class="list">'+po.map(oCard).join("")+'</div>':'<div class="empty">مفيش أوردرات جديدة ✔</div>');
   h+='<h2>حجوزات جديدة</h2>'+(pr.length?'<div class="list">'+pr.map(rCard).join("")+'</div>':'<div class="empty">مفيش حجوزات جديدة ✔</div>')}
