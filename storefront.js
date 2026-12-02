@@ -115,14 +115,18 @@ let orderType = store.get("sasc_ordertype") || "delivery";
 try { cart = JSON.parse(store.get("sasc_cart") || "[]"); if (!Array.isArray(cart)) cart = []; } catch(e) { cart = []; }
 function saveCart(){ store.set("sasc_cart", JSON.stringify(cart)); }
 function saveCustomer(){ store.set("sasc_customer", JSON.stringify({ name: $("#cName").value, phone: $("#cPhone").value, addr: $("#cAddr").value })); }
-function clearCart(){ if (!cart.length) return; cart = []; saveCart(); renderCart(); }
+function clearCart(){ if (!cart.length) return; cart = []; saveCart(); store.set("sasc_cartref", ""); renderCart(); }
 function setOrderType(t){
   orderType = t === "pickup" ? "pickup" : "delivery";
   store.set("sasc_ordertype", orderType);
   const isDelivery = orderType === "delivery";
   $("#otDelivery").classList.toggle("active", isDelivery);
   $("#otPickup").classList.toggle("active", !isDelivery);
-  $("#cAddr").placeholder = isDelivery ? "العنوان بالتفصيل" : "رقم الطاولة أو ملاحظة للفرع (اختياري)";
+  const addr = $("#cAddr");
+  if (addr) {
+    addr.classList.toggle("hidden", !isDelivery);
+    addr.placeholder = isDelivery ? "العنوان بالتفصيل" : "أي ملاحظات على الطلب (اختياري)";
+  }
 }
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[ch]));
 const $ = s => document.querySelector(s);
@@ -243,6 +247,7 @@ function renderCart(){
       </div>
     </div>`).join("") : `<p class="text-center text-stone-500 py-10">السلة فارغة ☕</p>`;
   if (typeof window.sascRenderCartExtras === "function") { try { window.sascRenderCartExtras(); } catch (e) {} }
+  const invBtn = $("#invoiceButton"); if (invBtn) invBtn.disabled = !cart.length;
 }
 
 function selectTransferMethod(method){
@@ -286,6 +291,95 @@ function toggleCart(open){
   $("#overlay").classList.toggle("hidden", !open);
 }
 
+/* ===== ملخص السلة المضغوط + بيانات التسليم ===== */
+function toggleCheckout(force){
+  const panel = $("#checkoutPanel"); if (!panel) return;
+  const open = typeof force === "boolean" ? force : panel.classList.contains("hidden");
+  panel.classList.toggle("hidden", !open);
+  const btn = $("#checkoutToggle"), chev = $("#checkoutChevron");
+  if (btn) btn.setAttribute("aria-expanded", String(open));
+  if (chev) chev.textContent = open ? "▴" : "▾";
+  if (open) setTimeout(() => { try { panel.scrollTop = 0; } catch (e) {} }, 0);
+}
+
+/* ===== فاتورة الطلب ===== */
+function invoiceRef(){
+  let ref = store.get("sasc_cartref");
+  if (!ref) {
+    const d = new Date(), p = n => String(n).padStart(2, "0");
+    ref = `SAS-${String(d.getFullYear()).slice(2)}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
+    store.set("sasc_cartref", ref);
+  }
+  return ref;
+}
+function openInvoice(){
+  if (!cart.length) { alert("السلة فارغة!"); return; }
+  const name = ($("#cName") ? $("#cName").value : "").trim();
+  const phone = ($("#cPhone") ? $("#cPhone").value : "").trim();
+  const addr = ($("#cAddr") ? $("#cAddr").value : "").trim();
+  const isDelivery = orderType === "delivery";
+  const sub = total();
+  const disc = typeof window.sascDiscount === "function" ? (window.sascDiscount() || 0) : 0;
+  const grand = grandTotal();
+  const payName = selectedTransferMethod === "vodafone" ? "فودافون كاش" : selectedTransferMethod === "instapay" ? "إنستاباي" : "الدفع عند الاستلام";
+  const when = new Date().toLocaleString("ar-EG", { day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit" });
+  const rows = cart.map(i => `<tr>
+      <td class="inv-name">${escapeHtml(i.name)}${i.opts.length ? `<span class="inv-opts">${i.opts.map(escapeHtml).join(" • ")}</span>` : ""}</td>
+      <td class="inv-c">${i.qty.toLocaleString("ar-EG")}</td>
+      <td class="inv-c">${i.price.toLocaleString("ar-EG")}</td>
+      <td class="inv-c inv-b">${(i.price * i.qty).toLocaleString("ar-EG")}</td>
+    </tr>`).join("");
+  const custRows = [
+    name ? `<dt>الاسم</dt><dd>${escapeHtml(name)}</dd>` : "",
+    phone ? `<dt>الموبايل</dt><dd dir="ltr" style="text-align:start">${escapeHtml(phone)}</dd>` : "",
+    (isDelivery && addr) ? `<dt>العنوان</dt><dd>${escapeHtml(addr)}</dd>` : "",
+    (!isDelivery && addr) ? `<dt>ملاحظات</dt><dd>${escapeHtml(addr)}</dd>` : ""
+  ].filter(Boolean).join("");
+  $("#invoiceBody").innerHTML = `
+    <div class="inv-head">
+      <img src="logo-3d.jpg" alt="SASCOFFE" class="inv-logo">
+      <div>
+        <div class="inv-brand">SASCOFFE</div>
+        <div class="inv-tag">PLAY MODE ON</div>
+      </div>
+      <h2 id="invoiceTitle" class="inv-title">فاتورة</h2>
+    </div>
+    <div class="inv-body">
+      <dl class="inv-meta">
+        <dt>رقم الفاتورة</dt><dd dir="ltr" style="text-align:start">#${invoiceRef()}</dd>
+        <dt>التاريخ</dt><dd>${when}</dd>
+        <dt>نوع الطلب</dt><dd>${isDelivery ? "توصيل 🛵" : "استلام من الفرع 🏪"}</dd>
+        <dt>طريقة الدفع</dt><dd>${payName}</dd>
+        ${custRows}
+      </dl>
+      <hr class="inv-sep">
+      <p class="inv-cap">تفاصيل الطلب</p>
+      <table>
+        <thead><tr><th>الصنف</th><th class="inv-c">الكمية</th><th class="inv-c">السعر</th><th class="inv-c">الإجمالي</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <hr class="inv-sep">
+      <div class="inv-totals">
+        <div><span>قيمة الطلب</span><span class="inv-b">${fmt(sub)}</span></div>
+        ${disc > 0 ? `<div><span>الخصم</span><span class="inv-b" style="color:#15803d!important">− ${fmt(disc)}</span></div>` : ""}
+        <div class="inv-grand"><span>الإجمالي</span><span>${fmt(grand)}</span></div>
+      </div>
+      ${selectedTransferMethod ? `<p class="inv-note">التحويل الإلكتروني: ${fmt(grand + TRANSFER_FEE)} شامل رسوم تحويل ${fmt(TRANSFER_FEE)}.</p>` : ""}
+      <p class="inv-note">الأسعار بالجنيه المصري. الفاتورة بتتأكد من الفرع بعد استلام الطلب.</p>
+    </div>
+    <div class="inv-foot">شكراً لطلبك من SASCOFFE ☕<br>01002114412 · SASCOFFE .. PLAY MODE ON</div>`;
+  $("#invoiceModal").classList.remove("hidden");
+  document.body.style.overflow = "hidden";
+}
+function closeInvoice(){
+  $("#invoiceModal").classList.add("hidden");
+  document.body.style.overflow = "";
+}
+document.addEventListener("keydown", e => {
+  const m = $("#invoiceModal");
+  if (e.key === "Escape" && m && !m.classList.contains("hidden")) closeInvoice();
+});
+
 async function sendOrder(){
   if (submittingOrder) return;
   const name = $("#cName").value.trim(), phone = $("#cPhone").value.trim(), addr = $("#cAddr").value.trim();
@@ -326,6 +420,7 @@ async function sendOrder(){
     const whatsappUrl = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(message)}`;
     cart = [];
     saveCart();
+    store.set("sasc_cartref", "");
     renderCart();
     toggleCart(false);
     const whatsappTab = window.open(whatsappUrl, "_blank");
@@ -518,7 +613,7 @@ reservationWhatsAppFallback.addEventListener("click", () => {
 });
 
 $("#search").addEventListener("input", e => { query = e.target.value; renderProducts(); });
-try { const c = JSON.parse(store.get("sasc_customer") || "{}"); if (c.name) $("#cName").value = c.name; if (c.phone) $("#cPhone").value = c.phone; if (c.addr) $("#cAddr").value = c.addr; } catch(e) {}
+try { const c = JSON.parse(store.get("sasc_customer") || "{}"); if (c.name) $("#cName").value = c.name; if (c.phone) $("#cPhone").value = c.phone; if (c.addr && String(c.addr).trim().length >= 4) $("#cAddr").value = c.addr; } catch(e) {}
 ["#cName", "#cPhone", "#cAddr"].forEach(sel => $(sel).addEventListener("input", saveCustomer));
 setOrderType(orderType);
 renderCart();
