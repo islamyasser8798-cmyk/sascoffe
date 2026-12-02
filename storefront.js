@@ -329,12 +329,17 @@ function openInvoice(){
       <td class="inv-c">${i.price.toLocaleString("ar-EG")}</td>
       <td class="inv-c inv-b">${(i.price * i.qty).toLocaleString("ar-EG")}</td>
     </tr>`).join("");
-  const custRows = [
-    name ? `<dt>الاسم</dt><dd>${escapeHtml(name)}</dd>` : "",
-    phone ? `<dt>الموبايل</dt><dd dir="ltr" style="text-align:start">${escapeHtml(phone)}</dd>` : "",
-    (isDelivery && addr) ? `<dt>العنوان</dt><dd>${escapeHtml(addr)}</dd>` : "",
-    (!isDelivery && addr) ? `<dt>ملاحظات</dt><dd>${escapeHtml(addr)}</dd>` : ""
-  ].filter(Boolean).join("");
+  const metaRows = [
+    ["رقم الفاتورة", `<span dir="ltr">#${invoiceRef()}</span>`],
+    ["التاريخ", when],
+    ["نوع الطلب", isDelivery ? "توصيل 🛵" : "استلام من الفرع 🏪"],
+    ["طريقة الدفع", payName],
+    name ? ["الاسم", escapeHtml(name)] : null,
+    phone ? ["الموبايل", `<span dir="ltr">${escapeHtml(phone)}</span>`] : null,
+    (isDelivery && addr) ? ["العنوان", escapeHtml(addr)] : null,
+    (!isDelivery && addr) ? ["ملاحظات", escapeHtml(addr)] : null
+  ].filter(Boolean);
+  const metaHtml = metaRows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
   $("#invoiceBody").innerHTML = `
     <div class="inv-head">
       <img src="logo-3d.jpg" alt="SASCOFFE" class="inv-logo">
@@ -345,13 +350,7 @@ function openInvoice(){
       <h2 id="invoiceTitle" class="inv-title">فاتورة</h2>
     </div>
     <div class="inv-body">
-      <dl class="inv-meta">
-        <dt>رقم الفاتورة</dt><dd dir="ltr" style="text-align:start">#${invoiceRef()}</dd>
-        <dt>التاريخ</dt><dd>${when}</dd>
-        <dt>نوع الطلب</dt><dd>${isDelivery ? "توصيل 🛵" : "استلام من الفرع 🏪"}</dd>
-        <dt>طريقة الدفع</dt><dd>${payName}</dd>
-        ${custRows}
-      </dl>
+      <dl class="inv-meta">${metaHtml}</dl>
       <hr class="inv-sep">
       <p class="inv-cap">تفاصيل الطلب</p>
       <table>
@@ -694,7 +693,7 @@ try { if ("serviceWorker" in navigator && location.protocol.startsWith("http")) 
 [["ميلك شيك|لوتس","assets/cups/lotus-shake.webp"],["ميلك شيك|نوتيلا","assets/cups/nutella-shake.webp"],["فرابيه|فرابتشيتو","assets/cups/frappe-classic.webp"],["فرابيه|فرابيه قهوة","assets/cups/frappe-coffee.webp"],["فرابيه|فرابيه كراميل","assets/cups/frappe-caramel.webp"],["فرابيه|فرابيه لوتس","assets/cups/frappe-lotus.webp"],["موهيتو|موهيتو كلاسيك","assets/cups/mojito-classic.webp"],["موهيتو|موهيتو فراولة","assets/cups/mojito-strawberry.webp"],["موهيتو|موهيتو باشون فروت","assets/cups/mojito-passion.webp"],["موهيتو|موهيتو مانجو","assets/cups/mojito-mango.webp"],["موهيتو|موهيتو كيوي","assets/cups/mojito-kiwi.webp"],["موهيتو|موهيتو ميكس بيري","assets/cups/mojito-mixberry.webp"],["مشروبات مثلجة|آيس لاتيه","assets/cups/iced-latte.webp"],["مشروبات مثلجة|آيس موكا","assets/cups/iced-mocha.webp"],["مشروبات مثلجة|آيس سبانيش لاتيه","assets/cups/iced-spanish.webp"],["مشروبات مثلجة|آيس كراميل لاتيه","assets/cups/iced-caramel.webp"],["مشروبات مثلجة|آيس فانيليا لاتيه","assets/cups/iced-vanilla.webp"],["مشروبات ساخنة|شاي","assets/cups/tea.webp"]].forEach(([k,v])=>PRODUCT_ART.set(k,v));
 
 // Matches panel (loaded separately)
-(function(){var s=document.createElement("script");s.src="matches.js?v=3";s.defer=true;document.head.appendChild(s);})();
+(function(){var s=document.createElement("script");s.src="matches.js?v=4";s.defer=true;document.head.appendChild(s);})();
 
 /* فتح لوحة مباريات اليوم من القائمة الجانبية (الزر بتبنيها matches.js في الهيدر) */
 window.openMatches = function(){
