@@ -476,15 +476,15 @@
       var left = seatsLeft(e), full = left !== null && left <= 0, side = '';
       if (!done) {
         side += full
-          ? '<span class="block shrink-0 rounded-xl px-2 py-2 text-center text-xs font-bold" style="background:#3a2a20;color:#e7c9b8">اكتمل العدد</span>'
-          : '<button type="button" data-book="'+esc(e.id)+'" class="block w-full shrink-0 rounded-xl bg-green-600 hover:bg-green-700 text-white text-xs font-bold px-2 py-2">احجز مكان</button>';
-        side += '<span class="block text-[10px] text-center mt-1" style="color:'+(full?'#f87171':'#9ec99a')+'">'+(left!==null ? 'متبقي '+arNum(left)+' من '+arNum(SEATS_PER_MATCH) : arNum(SEATS_PER_MATCH)+' مكان')+'</span>';
+          ? '<span class="flex-1 rounded-xl px-2 py-2 text-center text-xs font-bold" style="background:#3a2a20;color:#e7c9b8">اكتمل العدد</span>'
+          : '<button type="button" data-book="'+esc(e.id)+'" class="flex-1 rounded-xl bg-green-600 hover:bg-green-700 text-white text-xs font-bold px-3 py-2">احجز مكان</button>';
+        side += '<span class="shrink-0 text-[10px] text-center leading-tight" style="color:'+(full?'#f87171':'#9ec99a')+'">'+(left!==null ? 'متبقي '+arNum(left)+'<br>من '+arNum(SEATS_PER_MATCH) : arNum(SEATS_PER_MATCH)+'<br>مكان')+'</span>';
         var w = watchFor(e);
-        side += '<a href="'+esc(w.url)+'" target="_blank" rel="noopener noreferrer" title="المصدر الرسمي: '+esc(w.name)+'" class="block shrink-0 rounded-xl text-center text-[11px] font-bold px-2 py-1.5 mt-1" style="background:#302217;color:#fdba74;border:1px solid #4a3729">شاهد رسميًا ↗</a>';
+        side += '<a href="'+esc(w.url)+'" target="_blank" rel="noopener noreferrer" title="المصدر الرسمي: '+esc(w.name)+'" class="shrink-0 rounded-xl text-center text-[11px] font-bold px-2 py-1.5" style="background:#302217;color:#fdba74;border:1px solid #4a3729">شاهد رسميًا ↗</a>';
       }
-      html += '<div class="rounded-xl p-3 flex items-center gap-2" style="background:#18120e;border:1px solid #4a3729">' +
-        '<div class="flex-1 min-w-0"><div class="flex items-center justify-between gap-2 text-sm font-bold"><span class="truncate">'+esc(tn(e.home))+'</span><span class="text-center shrink-0 flex flex-col items-center">'+mid+badge+'</span><span class="truncate text-left">'+esc(tn(e.away))+'</span></div></div>' +
-        '<div class="shrink-0 w-[104px]">' + side + '</div></div>';
+      html += '<div class="rounded-xl p-3" style="background:#18120e;border:1px solid #4a3729">' +
+        '<div class="flex items-center justify-between gap-2 text-sm font-bold"><span class="min-w-0 flex-1 truncate">'+esc(tn(e.home))+'</span><span class="text-center shrink-0 flex flex-col items-center">'+mid+badge+'</span><span class="min-w-0 flex-1 truncate text-left">'+esc(tn(e.away))+'</span></div>' +
+        (side ? '<div class="mt-2 flex items-center gap-2">' + side + '</div>' : '') + '</div>';
     });
     body.innerHTML = html;
   }
