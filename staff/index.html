@@ -12,7 +12,7 @@ header h1{margin:0;font-size:17px;color:#f0a24a}header small{color:#9c8f84;displ
 .hb a.cash:active{background:#c96f1d}
 header>div:first-child{min-width:0}
 header h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media(max-width:470px){header{padding:9px 10px;gap:6px}header h1{font-size:14px}header h1 .tt{display:none}header small{font-size:10px}.hb{gap:4px}.hb a.cash{padding:7px 9px;font-size:12px;gap:4px}#snd{padding:7px 9px;font-size:12px}}
+@media(max-width:470px){header{padding:9px 10px;gap:6px;flex-wrap:nowrap}header>div:first-child{flex:1 1 auto;min-width:0}header h1{font-size:14px}header h1 .tt{display:none}header small{font-size:10px}.hb{gap:4px;flex:none}.hb a.cash{padding:7px 9px;font-size:12px;gap:4px}#snd{font-size:0;width:34px;height:34px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:none}#snd::before{content:"\1F515";font-size:15px}#snd.on::before{content:"\1F514"}}
 #snd{border:0;border-radius:999px;padding:8px 12px;font-size:13px;font-weight:bold;cursor:pointer;background:#e8872a;color:#1a1008}
 #snd.on{background:#173a22;color:#7be09a}
 nav{display:flex;gap:6px;padding:8px 12px;overflow-x:auto;background:#17130f;position:sticky;top:55px;z-index:19}
