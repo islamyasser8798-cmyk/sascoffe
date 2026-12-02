@@ -57,6 +57,7 @@ table{width:100%;border-collapse:collapse;background:#1d1814}th,td{padding:9px 8
 .invb{max-width:420px;margin:10px auto;display:flex;gap:8px;justify-content:center}
 .ed{display:flex;align-items:center;gap:6px}.ed b{min-width:22px;text-align:center}.ed button{border:1px solid #bbb;background:#f3eee6;border-radius:6px;width:28px;height:28px;font-size:16px;cursor:pointer}
 .btn.wa{background:#1f8f4a;color:#fff;text-decoration:none;display:inline-block}
+.cf{display:flex;flex-direction:column;gap:6px;margin:10px 0 4px;padding:10px;border:1px solid #3a2f26;border-radius:12px;background:#241d17}.cf b{color:#f0a24a;font-size:14px}.cf label{font-size:12px;color:#b3a699}.cf input{width:100%}
 @media print{body *{visibility:hidden}#ov,#ov *{visibility:visible}#ov{position:absolute;background:#fff;padding:0}.invb{display:none}}
 </style><meta name="theme-color" content="#12100e"><meta name="robots" content="noindex,nofollow">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="../apple-touch-icon.png"><link rel="icon" type="image/png" href="../icon-192.png">
@@ -127,12 +128,12 @@ function detect(d){
  if(nw.length){toast("🔔 أوردر جديد #"+nw[0].number);showAlarm()}else showAlarm();
  if(nr.length){toast("📅 حجز جديد من "+nr[0].name);chime()}}
 /* ---------- data ---------- */
-function load(force){if(BUSY&&!force)return;BUSY=true;google.script.run.withSuccessHandler(function(d){BUSY=false;D=d;VER=d.ver;$("upd").textContent="آخر تحديث: "+d.now;detect(d);render()}).withFailureHandler(function(e){BUSY=false;if(!D)$("main").innerHTML='<div class="empty">تعذر التحميل: '+esc(e.message||e)+'</div>'}).dashData()}
+function load(force){if(BUSY&&!force)return;BUSY=true;google.script.run.withSuccessHandler(function(d){BUSY=false;D=d;mergeLocalFees();VER=d.ver;$("upd").textContent="آخر تحديث: "+d.now;detect(d);render()}).withFailureHandler(function(e){BUSY=false;if(!D)$("main").innerHTML='<div class="empty">تعذر التحميل: '+esc(e.message||e)+'</div>'}).dashData()}
 function poll(){google.script.run.withSuccessHandler(function(v){if(VER!==null&&v!==VER)load()}).withFailureHandler(function(){}).pulse()}
 var TICK=0;setInterval(function(){TICK++;poll();if(TICK%10==0)load()},6000);
 function age(ts){if(!ts)return"";var m=Math.floor((Date.now()-ts)/60000);if(m<1)return"دلوقتي";if(m<60)return"من "+m+" دقيقة";var h=Math.floor(m/60);return h<24?"من "+h+" ساعة":"من "+Math.floor(h/24)+" يوم"}
 function act(fn,args,okmsg,opt){google.script.run.withSuccessHandler(function(r){toast(r&&r.msg?r.msg:okmsg);load(true)}).withFailureHandler(function(e){toast("خطأ: "+(e.message||e));load(true)})[fn].apply(null,args);if(opt)opt()}
-function setO(n,s){var o=D.orders.filter(function(x){return x.number==n})[0];if(o){var m={confirm:"confirmed",preparing:"preparing",ready:"ready",delivered:"delivered",cancel:"cancelled"}[s];o.code=m;o.label=ST_AR[m];ALARM=ALARM.filter(function(x){return x!=n});showAlarm();render();if(OVO==n)openInv(n)}act("setOrderStatus",[n,s],s=="cancel"?"تم الإلغاء. اضغط 📲 لإبلاغ العميل":"تم التحديث")}
+function setO(n,s,extra){var o=D.orders.filter(function(x){return x.number==n})[0];if(o){var m={confirm:"confirmed",preparing:"preparing",ready:"ready",delivered:"delivered",cancel:"cancelled"}[s];o.code=m;o.label=ST_AR[m];ALARM=ALARM.filter(function(x){return x!=n});showAlarm();render();if(OVO==n)openInv(n)}act("setOrderStatus",[n,s,extra||null],s=="cancel"?"تم الإلغاء. اضغط 📲 لإبلاغ العميل":"تم التحديث")}
 function setR(id,s){var r=D.reservations.filter(function(x){return x.id==id})[0];if(r){r.code={confirm:"confirmed",attended:"attended",cancel:"cancelled"}[s];r.label=ST_AR[r.code]||r.code;render()}act("setReservationStatus",[id,s],"تم تحديث الحجز")}
 /* ---------- views ---------- */
 function nav(){$("nav").innerHTML=TABS.map(function(t){var n="";if(D){if(t[0]=="orders"&&D.summary.pendingOrders)n="<i>"+D.summary.pendingOrders+"</i>";if(t[0]=="res"&&D.summary.pendingRes)n="<i>"+D.summary.pendingRes+"</i>"}return '<button class="'+(TAB==t[0]?"on":"")+'" onclick="go(\''+t[0]+'\')">'+t[1]+n+'</button>'}).join("")}
@@ -186,12 +187,172 @@ function redeem(){var p=$("rp").value,r=$("rr").value;if(!p)return toast("اكت
 /* ---------- customer notice (WhatsApp, staff taps send) ---------- */
 function waPhone(p){var d=String(p||"").replace(/\D/g,"");if(d.indexOf("20")==0&&d.length==12)return d;if(d.charAt(0)=="0")d=d.slice(1);return "20"+d}
 function itemsTxt(o){var it=(o.d&&o.d.items)||[];return it.map(function(i){return "• "+i.n+" ×"+i.q+" — "+((Number(i.p)||0)*(Number(i.q)||0))+" ج"}).join("\n")}
-function waMsg(o,k){var n=o.name?("أهلاً "+o.name):"أهلاً بيك";var id="رقم #"+o.number;
+function waMsg(o,k){var n=o.name?("أهلاً "+o.name):"أهلاً بيك";var id="رقم #"+o.number;var d=o.d||{};var fee=dFee(o),eta=dEta(o);var tail="";
+ if(d.type=="delivery"){if(eta)tail+="\n⏱ مدة التوصيل: "+eta;if(fee>0)tail+="\n🛵 سعر التوصيل: "+fee+" ج";}
  if(k=="cancel")return n+" 🌿\nبنعتذر، طلبك "+id+" من SASCOFFE اتلغى.\nلو حابب تطلب تاني أو تستفسر إحنا في الخدمة ☕";
- if(k=="edit")return n+" ☕\nطلبك "+id+" من SASCOFFE اتعدّل:\n"+itemsTxt(o)+"\nالإجمالي الجديد: "+o.total+" ج\nلو فيه أي ملاحظة قولنا.";
- if(k=="ready")return n+" ☕\nطلبك "+id+" من SASCOFFE جاهز ✅";
- return n+" ☕\nطلبك "+id+" من SASCOFFE اتأكد وجاري تحضيره 👌"}
+ if(k=="edit")return n+" ☕\nطلبك "+id+" من SASCOFFE اتعدّل:\n"+itemsTxt(o)+tail+"\nالإجمالي الجديد: "+grandOf(o)+" ج\nلو فيه أي ملاحظة قولنا.";
+ if(k=="ready")return n+" ☕\nطلبك "+id+" من SASCOFFE جاهز ✅"+tail;
+ return n+" ☕\nطلبك "+id+" من SASCOFFE اتأكد وجاري تحضيره 👌"+tail+(fee>0?"\nالإجمالي بعد التوصيل: "+grandOf(o)+" ج":"")}
 function waLink(o,k,label,cls){return '<a class="btn wa'+(cls?" "+cls:"")+'" target="_blank" rel="noopener" href="https://wa.me/'+waPhone(o.phone)+'?text='+encodeURIComponent(waMsg(o,k))+'">'+label+'</a>'}
+
+/* ---------- delivery fee + eta (staff enters them at confirmation) ---------- */
+function dFee(o){var d=(o&&o.d)||{};return Number(d.fee)||0}
+function dEta(o){var d=(o&&o.d)||{};return String(d.eta||"").trim()}
+function itemsSum(o){var d=(o&&o.d)||{},it=d.items||[];if(!it.length)return Number(o.total)||0;return it.reduce(function(s,i){return s+(Number(i.p)||0)*(Number(i.q)||0)},0)}
+function grandOf(o){return itemsSum(o)+dFee(o)}
+var CONF=null;
+function feeStore(){try{return JSON.parse(localStorage.getItem("sasFee")||"{}")}catch(e){return {}}}
+function feeSave(n,fee,eta){try{var m=feeStore();m[n]={fee:fee,eta:eta};localStorage.setItem("sasFee",JSON.stringify(m))}catch(e){}}
+function mergeLocalFees(){var m=feeStore();if(!D||!D.orders)return;D.orders.forEach(function(o){var v=m[o.number];if(!v)return;o.d=o.d||{};if(!(Number(o.d.fee)>0)&&Number(v.fee)>0)o.d.fee=Number(v.fee);if(!o.d.eta&&v.eta)o.d.eta=v.eta;});}
+function startConfirm(n){var o=D.orders.filter(function(x){return x.number==n})[0];if(!o)return;CONF={n:n};openInv(n)}
+function cancelConfirm(){CONF=null;openInv(OVO)}
+function doConfirm(){
+  if(!CONF)return;var n=CONF.n,o=D.orders.filter(function(x){return x.number==n})[0];if(!o)return;
+  var d=o.d||{},isDel=d.type=="delivery";
+  var feeEl=$("cfFee"),etaEl=$("cfEta");
+  var fee=isDel?(Number((feeEl&&feeEl.value||"").replace(/[^\d.]/g,""))||0):0;
+  var eta=isDel?String((etaEl&&etaEl.value)||"").trim():""; if(eta.length>60)eta=eta.slice(0,60);
+  o.d=d; d.fee=fee; d.eta=eta; feeSave(n,fee,eta);
+  CONF=null;
+  setO(n,"confirm",{fee:fee,eta:eta});
+  openInv(n);
+}
+
+
+/* ---------- invoice image + native share (staff sends the final receipt as a picture) ---------- */
+function invFit(x, txt, maxW){
+  txt = String(txt == null ? "" : txt);
+  if (x.measureText(txt).width <= maxW) return txt;
+  var t = txt;
+  while (t.length > 1 && x.measureText(t + "…").width > maxW) t = t.slice(0, -1);
+  return t + "…";
+}
+function drawInvCanvas(o){
+  var d = o.d || {}, it = d.items || [];
+  var fee = dFee(o), eta = dEta(o);
+  var W = 760, P = 30;
+  var kv = [["رقم الطلب", "#" + o.number], ["التاريخ", o.time || ""], ["العميل", o.name || ""], ["الموبايل", o.phone || ""]];
+  if (d.type) kv.push(["نوع الطلب", d.type == "delivery" ? "توصيل" : "استلام من الفرع"]);
+  if (d.type == "delivery" && eta) kv.push(["مدة التوصيل", eta]);
+  if (d.addr) kv.push([d.type == "delivery" ? "العنوان" : "طاولة/ملاحظة", d.addr]);
+  if (d.pay) kv.push(["الدفع", d.pay]);
+  kv.push(["الحالة", o.label || ""]);
+  var sum = 0;
+  it.forEach(function(i){ sum += (Number(i.p) || 0) * (Number(i.q) || 0); });
+  if (!it.length) sum = Number(o.total) || 0;
+  var H = 128 + kv.length * 34 + 44 + it.length * 46 + 44 + 96 + 104;
+  var c = document.createElement("canvas");
+  c.width = W * 2; c.height = H * 2;
+  var x = c.getContext("2d");
+  x.scale(2, 2);
+  x.fillStyle = "#ffffff"; x.fillRect(0, 0, W, H);
+  x.textBaseline = "alphabetic";
+  x.fillStyle = "#1a120c"; x.fillRect(0, 0, W, 104);
+  x.textAlign = "right"; x.fillStyle = "#f0a24a"; x.font = "bold 30px Tahoma,Arial";
+  x.fillText("SASCOFFE", W - P, 48);
+  x.fillStyle = "#fdba74"; x.font = "bold 14px Tahoma,Arial";
+  x.fillText("PLAY MODE ON", W - P, 72);
+  x.textAlign = "left"; x.fillStyle = "#ffffff"; x.font = "bold 20px Tahoma,Arial";
+  x.fillText("فاتورة طلب", P, 48);
+  x.fillStyle = "#d9cdc1"; x.font = "14px Tahoma,Arial";
+  x.fillText("#" + o.number, P, 72);
+  var y = 138;
+  kv.forEach(function(r){
+    x.textAlign = "right"; x.fillStyle = "#8a7767"; x.font = "14px Tahoma,Arial";
+    x.fillText(r[0], W - P, y);
+    x.textAlign = "left"; x.fillStyle = "#1a120c"; x.font = "bold 15px Tahoma,Arial";
+    x.fillText(invFit(x, r[1], 380), P, y);
+    x.strokeStyle = "#efe6db"; x.lineWidth = 1;
+    x.beginPath(); x.moveTo(P, y + 11); x.lineTo(W - P, y + 11); x.stroke();
+    y += 34;
+  });
+  y += 14;
+  var nameR = W - P, qtyC = 392, priceC = 280, totL = P;
+  x.fillStyle = "#f6efe7"; x.fillRect(P - 6, y - 20, W - 2 * P + 12, 32);
+  x.fillStyle = "#6b5a4b"; x.font = "bold 13px Tahoma,Arial";
+  x.textAlign = "right"; x.fillText("الصنف", nameR, y);
+  x.textAlign = "center"; x.fillText("الكمية", qtyC, y); x.fillText("السعر", priceC, y);
+  x.textAlign = "left"; x.fillText("الإجمالي", totL, y);
+  y += 34;
+  it.forEach(function(i){
+    var line = (Number(i.p) || 0) * (Number(i.q) || 0);
+    x.fillStyle = "#1a120c"; x.font = "bold 15px Tahoma,Arial"; x.textAlign = "right";
+    x.fillText(invFit(x, i.n, 330), nameR, y);
+    x.font = "14px Tahoma,Arial"; x.textAlign = "center";
+    x.fillText(String(i.q), qtyC, y); x.fillText(String(i.p), priceC, y);
+    x.textAlign = "left"; x.font = "bold 15px Tahoma,Arial";
+    x.fillText(String(line), totL, y);
+    if (i.o) { x.textAlign = "right"; x.font = "12px Tahoma,Arial"; x.fillStyle = "#8a7767"; x.fillText(invFit(x, i.o, 330), nameR, y + 17); }
+    y += 46;
+    x.strokeStyle = "#f2ebe3"; x.beginPath(); x.moveTo(P, y - 16); x.lineTo(W - P, y - 16); x.stroke();
+  });
+  if (!it.length) {
+    x.textAlign = "center"; x.fillStyle = "#8a7767"; x.font = "14px Tahoma,Arial";
+    x.fillText("تفاصيل الأصناف غير متاحة", W / 2, y + 8);
+    y += 30;
+  }
+  y += 16;
+  x.textAlign = "right"; x.fillStyle = "#8a7767"; x.font = "14px Tahoma,Arial";
+  x.fillText("مجموع الأصناف", W - P, y);
+  x.textAlign = "left"; x.fillStyle = "#1a120c"; x.font = "bold 15px Tahoma,Arial";
+  x.fillText(String(sum) + " ج", P, y);
+  y += 34;
+  if (fee > 0) {
+    x.textAlign = "right"; x.fillStyle = "#8a7767"; x.font = "14px Tahoma,Arial";
+    x.fillText("التوصيل", W - P, y);
+    x.textAlign = "left"; x.fillStyle = "#1a120c"; x.font = "bold 15px Tahoma,Arial";
+    x.fillText(String(fee) + " ج", P, y);
+    y += 34;
+  }
+  x.strokeStyle = "#e2d5c4"; x.beginPath(); x.moveTo(P, y - 14); x.lineTo(W - P, y - 14); x.stroke();
+  x.textAlign = "right"; x.fillStyle = "#1a120c"; x.font = "bold 20px Tahoma,Arial";
+  x.fillText("الإجمالي", W - P, y + 8);
+  x.textAlign = "left"; x.fillStyle = "#f26a1b"; x.font = "bold 22px Tahoma,Arial";
+  x.fillText(String(sum + fee) + " ج", P, y + 8);
+  y += 52;
+  x.strokeStyle = "#e2d5c4"; x.beginPath(); x.moveTo(P, y); x.lineTo(W - P, y); x.stroke();
+  x.textAlign = "center"; x.fillStyle = "#1a120c"; x.font = "bold 14px Tahoma,Arial";
+  x.fillText("شكراً لزيارتكم SASCOFFE", W / 2, y + 32);
+  x.fillStyle = "#8a7767"; x.font = "12px Tahoma,Arial";
+  x.fillText("01002114412 · SASCOFFE .. PLAY MODE ON", W / 2, y + 54);
+  return c;
+}
+function invFile(o){
+  return new Promise(function(res, rej){
+    try {
+      var c = drawInvCanvas(o);
+      c.toBlob(function(b){
+        if (!b) return rej(new Error("no blob"));
+        res(new File([b], "SASCOFFE-" + o.number + ".png", { type: "image/png" }));
+      }, "image/png");
+    } catch (e) { rej(e); }
+  });
+}
+function sendInvImage(n){
+  var o = D.orders.filter(function(z){ return z.number == n; })[0];
+  if (!o) return toast("الأوردر مش موجود");
+  var nk = noticeKind(o);
+  var text = waMsg(o, nk ? nk[0] : "confirm");
+  var fallback = function(){
+    var a = document.createElement("a");
+    a.href = "https://wa.me/" + waPhone(o.phone) + "?text=" + encodeURIComponent(text);
+    a.target = "_blank"; a.rel = "noopener";
+    document.body.appendChild(a); a.click(); a.remove();
+  };
+  if (!navigator.share || !navigator.canShare || typeof File === "undefined") return fallback();
+  toast("بنجهز صورة الفاتورة…");
+  invFile(o).then(function(f){
+    if (!navigator.canShare({ files: [f] })) return fallback();
+    navigator.share({ files: [f], text: text }).then(function(){
+      toast("اختار واتساب وابعت الصورة");
+    }).catch(function(err){
+      if (err && err.name === "AbortError") return;
+      toast("المشاركة مش متاحة، بنبعت النص");
+      fallback();
+    });
+  }).catch(function(){ fallback(); });
+}
+
 function noticeKind(o){if(o.code=="cancelled")return["cancel","📲 إبلاغ بالإلغاء"];if(o.code=="ready")return["ready","📲 إبلاغ: جاهز"];if(o.d&&o.d.edited&&(o.code!="pending"||true)&&o.code!="delivered")return["edit","📲 إبلاغ بالتعديل"];if(o.code=="confirmed"||o.code=="preparing")return["confirm","📲 إبلاغ بالتأكيد"];return null}
 /* ---------- edit order ---------- */
 var EDIT=null;
@@ -211,18 +372,23 @@ function openInv(n){var o=D.orders.filter(function(x){return x.number==n})[0];if
  var h='<div class="inv"><h3>☕ SASCOFFE</h3><div class="sub">فاتورة طلب'+(d.edited?' (معدّل)':'')+'</div><hr>'+
  '<div class="kv"><span>رقم الطلب</span><b>#'+esc(o.number)+'</b></div><div class="kv"><span>التاريخ</span><span>'+esc(o.time)+'</span></div>'+
  '<div class="kv"><span>العميل</span><span>'+esc(o.name)+'</span></div><div class="kv"><span>الموبايل</span><span class="num">'+esc(o.phone)+'</span></div>'+
- (d.type?'<div class="kv"><span>نوع الطلب</span><span>'+(d.type=="delivery"?"توصيل":"استلام من الفرع")+'</span></div>':'')+
+ (d.type?'<div class="kv"><span>نوع الطلب</span><span>'+(d.type=="delivery"?"توصيل":"استلام من الفرع")+'</span></div>':'')+(d.type=="delivery"&&dEta(o)?'<div class="kv"><span>مدة التوصيل</span><span>'+esc(dEta(o))+'</span></div>':'')+
  (d.addr?'<div class="kv"><span>'+(d.type=="delivery"?"العنوان":"طاولة/ملاحظة")+'</span><span style="text-align:left">'+esc(d.addr)+'</span></div>':'')+
  (d.pay?'<div class="kv"><span>الدفع</span><span style="text-align:left">'+esc(d.pay)+'</span></div>':'')+
  '<div class="kv"><span>الحالة</span><span>'+esc(o.label)+'</span></div><hr>'+
- (it.length?'<table><tr><th style="text-align:right">الصنف</th><th>الكمية</th><th>السعر</th><th style="text-align:left">الإجمالي</th></tr>'+rows+'</table><div class="kv" style="margin-top:6px"><span>مجموع الأصناف</span><span>'+sum+' ج</span></div>':'<div class="empty" style="color:#777;padding:8px">تفاصيل الأصناف غير متاحة (طلب قبل التحديث)</div>')+
- '<hr><div class="kv big"><span>الإجمالي</span><span>'+(ed?sum:esc(o.total))+' ج</span></div>'+(o.awarded?'<div class="kv"><span>نقط الولاء</span><span>✅ اتحسبت</span></div>':'')+
+ (it.length?'<table><tr><th style="text-align:right">الصنف</th><th>الكمية</th><th>السعر</th><th style="text-align:left">الإجمالي</th></tr>'+rows+'</table><div class="kv" style="margin-top:6px"><span>مجموع الأصناف</span><span>'+sum+' ج</span></div>'+(dFee(o)>0?'<div class="kv"><span>التوصيل</span><span>'+dFee(o)+' ج</span></div>':''):'<div class="empty" style="color:#777;padding:8px">تفاصيل الأصناف غير متاحة (طلب قبل التحديث)</div>')+
+ '<hr><div class="kv big"><span>الإجمالي</span><span>'+(ed?(sum+dFee(o)):grandOf(o))+' ج</span></div>'+(o.awarded?'<div class="kv"><span>نقط الولاء</span><span>✅ اتحسبت</span></div>':'')+
  '<hr><div class="sub">شكراً لزيارتكم SASCOFFE</div></div><div class="invb">';
- if(ed)h+='<button class="btn" onclick="saveEdit()">💾 حفظ التعديل</button><button class="btn g" onclick="cancelEdit()">رجوع</button>';
+ if(CONF&&CONF.n==o.number){var cd=o.d||{};
+  h+='<div class="cf"><b>تأكيد الطلب #'+esc(o.number)+'</b>';
+  if(cd.type=="delivery"){h+='<label>سعر التوصيل (ج)</label><input id="cfFee" inputmode="numeric" placeholder="0" value="'+(dFee(o)>0?dFee(o):"")+'"><label>مدة التوصيل</label><input id="cfEta" placeholder="مثال: ٣٠-٤٥ دقيقة" value="'+esc(dEta(o))+'">';}
+  else{h+='<div class="sub">استلام من الفرع — مفيش توصيل</div>';}
+  h+='<button class="btn" onclick="doConfirm()">✔ تأكيد الطلب</button><button class="btn g" onclick="cancelConfirm()">رجوع</button></div>';}
+ else if(ed)h+='<button class="btn" onclick="saveEdit()">💾 حفظ التعديل</button><button class="btn g" onclick="cancelEdit()">رجوع</button>';
  else{var nk=noticeKind(o);
-  if(o.code=="pending")h+='<button class="btn" onclick="setO('+esc(o.number)+',\'confirm\')">✔ تأكيد</button>';
+  if(o.code=="pending")h+='<button class="btn" onclick="startConfirm('+esc(o.number)+')">✔ تأكيد</button>';
   if(canEdit)h+='<button class="btn g" onclick="startEdit('+esc(o.number)+')">✏️ تعديل</button>';
-  if(nk)h+=waLink(o,nk[0],nk[1]);
+  if(nk){if(nk[0]=="confirm")h+='<button class="btn wa" onclick="sendInvImage('+esc(o.number)+')">📲 إبلاغ العميل (صورة الفاتورة)</button>';else h+=waLink(o,nk[0],nk[1]);}
   h+='<button class="btn g" onclick="try{window.print()}catch(e){toast(\'الطباعة غير متاحة\')}">🖨 طباعة</button><button class="btn g" onclick="closeInv()">إغلاق</button>'}
  h+='</div>';
  $("ov").innerHTML=h;$("ov").style.display="block"}
