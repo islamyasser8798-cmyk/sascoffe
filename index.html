@@ -179,6 +179,7 @@
     <a href="#top" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;" class="flex min-w-0 flex-1 items-center justify-center" aria-label="SASCOFFE - الرئيسية">
       <img src="logo-3d.jpg" alt="SASCOFFE - PLAY MODE ON" class="h-10 w-auto rounded-lg" style="mix-blend-mode:lighten">
     </a>
+    <span id="matchesAnchor"></span>
     <button onclick="toggleCart(true)" aria-label="سلة المشتريات" class="cart-btn relative flex h-11 w-11 shrink-0 items-center justify-center text-white">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 10.2a2 2 0 0 0 2 1.6h7.2a2 2 0 0 0 2-1.6L20 8H6"/><circle cx="10" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/></svg>
       <span id="cartCount" class="absolute -top-0.5 -left-0.5 min-w-[1.15rem] h-[1.15rem] rounded-full bg-[#f26a1b] px-1 text-[10px] font-extrabold leading-[1.15rem] text-white flex items-center justify-center shadow">0</span>
@@ -422,9 +423,9 @@
     </div>
   </div>
   <!-- ١) الأصناف أول حاجة في الشاشة، من غير سكرول -->
-  <div id="cartItems" class="flex-1 min-h-0 overflow-y-auto p-3 space-y-2" style="min-height:34vh"></div>
+  <div id="cartItems" class="min-h-0 overflow-y-auto p-3 space-y-2" style="flex:0 1 auto"></div>
   <!-- ٢) ملخص مضغوط تحت الأصناف + زر الفاتورة -->
-  <div class="shrink-0 border-t border-[#eadfce] bg-white px-3 py-2 space-y-2">
+  <div class="shrink-0 border-t border-[#3a2517] bg-white px-3 py-2 space-y-2">
     <div id="upsellStrip" class="hidden"></div>
     <div class="flex items-end justify-between gap-2">
       <div class="leading-tight">
@@ -440,7 +441,7 @@
     </button>
   </div>
   <!-- ٣) بيانات التسليم والدفع (بتتفتح بالزر اللي فوق) -->
-  <div id="checkoutPanel" class="hidden min-h-0 flex-1 overflow-y-auto border-t border-[#eadfce] bg-white/60 p-3 space-y-2" style="padding-bottom:calc(env(safe-area-inset-bottom,0px) + .9rem)">
+  <div id="checkoutPanel" class="hidden min-h-0 overflow-y-auto border-t border-[#3a2517] bg-white p-3 space-y-2" style="flex:0 1 auto;max-height:52vh;padding-bottom:calc(env(safe-area-inset-bottom,0px) + .9rem)">
     <div class="grid grid-cols-2 gap-2" role="group" aria-label="نوع الطلب">
       <button id="otDelivery" type="button" onclick="setOrderType('delivery')" class="chip active rounded-full px-4 py-2 text-sm font-semibold border border-orange-300">🛵 توصيل</button>
       <button id="otPickup" type="button" onclick="setOrderType('pickup')" class="chip rounded-full px-4 py-2 text-sm font-semibold border border-orange-300">🏪 استلام من الفرع</button>
@@ -485,6 +486,7 @@
     <section id="refBox" class="hidden space-y-1.5 border-t border-stone-200 pt-2" aria-label="كود الإحالة"></section>
     <button id="sendOrderButton" onclick="sendOrder()" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-xl text-lg">إرسال الطلب عبر واتساب 📲</button>
   </div>
+  <span class="min-h-0 flex-1" aria-hidden="true"></span>
 </aside>
 
 <!-- فاتورة الطلب -->
@@ -508,7 +510,7 @@
   <nav class="p-2.5 space-y-1">
     <a href="#menu" onclick="toggleNav(false)" class="nav-link">☕ المنيو</a>
     <a href="beans.html" class="nav-link">🫘 المتجر (بن SASCOFFE)</a>
-    <button id="matchesBtn" type="button" class="nav-link relative">⚽ مباريات اليوم<span id="matchesBadge" class="ms-auto hidden min-w-[1.4rem] rounded-full bg-orange-500 px-1.5 py-0.5 text-center text-[10px] font-extrabold text-white">0</span></button>
+    <button id="navMatchesBtn" type="button" onclick="toggleNav(false);openMatches()" class="nav-link relative">⚽ مباريات اليوم</button>
     <button type="button" onclick="toggleNav(false);document.getElementById('openReservationBtn').click()" class="nav-link">📅 احجز مكان للماتش</button>
     <a href="#trackTitle" onclick="toggleNav(false)" class="nav-link">📦 تتبع طلبك</a>
     <a href="#loyaltyPageTitle" onclick="toggleNav(false)" class="nav-link">⭐ نقاط الولاء</a>
@@ -653,7 +655,7 @@
   v.addEventListener('ended',function(){ v.controls=true; });
 })();
 </script>
-<script src="storefront.js?v=5" defer></script>
-<script src="growth.js?v=5" defer></script>
+<script src="storefront.js?v=6" defer></script>
+<script src="growth.js?v=6" defer></script>
 </body>
       </html>
