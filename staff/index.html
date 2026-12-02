@@ -277,7 +277,8 @@ function invFile(o){
       host.innerHTML=invMarkup(o,logo);
       document.body.appendChild(host);
       var W=760, H=Math.ceil(host.offsetHeight)||900;
-      var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'"><foreignObject x="0" y="0" width="'+W+'" height="'+H+'"><div xmlns="http://www.w3.org/1999/xhtml">'+host.innerHTML+'</div></foreignObject></svg>';
+      var xhtml=host.innerHTML.replace(/<(img|br|hr|input)([^>]*?)\s*\/?>/g,"<$1$2/>");
+      var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'"><foreignObject x="0" y="0" width="'+W+'" height="'+H+'"><div xmlns="http://www.w3.org/1999/xhtml">'+xhtml+'</div></foreignObject></svg>';
       host.remove();
       var img=new Image();
       img.onload=function(){
