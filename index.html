@@ -122,6 +122,38 @@
   .nav-fab svg{width:1.5rem;height:1.5rem}
   .acct-link{display:flex;align-items:center;gap:.55rem;width:100%;text-align:start;border-radius:.8rem;border:1px solid #4a3729;background:#1a120c;padding:.7rem .8rem;color:#f5eee7;font-size:.85rem;font-weight:700}
   .acct-link:hover{border-color:#6b4c37;background:#2a1a10}
+
+  /* ===== فاتورة الطلب ===== */
+  #invoicePaper{background:#fff!important;color:#1a120c!important;box-shadow:0 24px 60px rgba(0,0,0,.55)}
+  #invoicePaper .inv-head{display:flex;align-items:center;gap:.6rem;padding:.85rem 1rem;background:#1a120c!important;color:#fff3e5!important}
+  #invoicePaper .inv-logo{width:2.3rem;height:2.3rem;flex:none;border-radius:.55rem;object-fit:cover;background:#fff}
+  #invoicePaper .inv-brand{font-size:.95rem;font-weight:800;line-height:1.1;letter-spacing:.4px}
+  #invoicePaper .inv-tag{margin-top:.15rem;font-size:.52rem;font-weight:700;letter-spacing:1.4px;color:#fdba74!important}
+  #invoicePaper .inv-title{margin-inline-start:auto;border-radius:999px;border:1px solid rgba(242,106,27,.6);background:rgba(242,106,27,.18);padding:.22rem .7rem;font-size:.72rem;font-weight:800;color:#ffd0a8!important}
+  #invoicePaper .inv-body{padding:.8rem 1rem}
+  #invoicePaper .inv-meta{display:grid;grid-template-columns:auto 1fr;gap:.18rem .6rem;font-size:.66rem}
+  #invoicePaper .inv-meta dt{color:#8a7767!important}
+  #invoicePaper .inv-meta dd{margin:0;text-align:start;font-weight:800;color:#1a120c!important}
+  #invoicePaper .inv-sep{margin:.65rem 0;border:0;border-top:1px dashed #d8c8b6}
+  #invoicePaper .inv-cap{margin-bottom:.25rem;font-size:.6rem;font-weight:800;color:#8a7767!important}
+  #invoicePaper table{width:100%;border-collapse:collapse;font-size:.66rem}
+  #invoicePaper th{padding:.28rem .2rem;border-bottom:1px solid #e2d5c4;text-align:start;font-size:.58rem;font-weight:800;color:#8a7767!important}
+  #invoicePaper td{padding:.38rem .2rem;border-bottom:1px solid #f0e7dc;vertical-align:top;color:#1a120c!important}
+  #invoicePaper .inv-name{font-weight:800}
+  #invoicePaper .inv-opts{display:block;margin-top:.15rem;font-size:.56rem;font-weight:400;color:#8a7767!important}
+  #invoicePaper .inv-c{text-align:center;white-space:nowrap}
+  #invoicePaper .inv-b{font-weight:800}
+  #invoicePaper .inv-totals{font-size:.7rem}
+  #invoicePaper .inv-totals>div{display:flex;justify-content:space-between;gap:.5rem;padding:.16rem 0}
+  #invoicePaper .inv-grand{margin-top:.28rem;border-top:1px solid #1a120c;padding-top:.38rem!important;font-size:.95rem;font-weight:800;color:#c2410c!important}
+  #invoicePaper .inv-note{margin-top:.55rem;font-size:.56rem;line-height:1.5;color:#8a7767!important}
+  #invoicePaper .inv-foot{border-top:1px solid #e2d5c4;background:#faf5ee;padding:.5rem 1rem;text-align:center;font-size:.58rem;line-height:1.5;color:#8a7767!important}
+  @media print{
+    body>*:not(#invoiceModal){display:none!important}
+    #invoiceModal{position:static!important;display:block!important;z-index:auto!important;overflow:visible!important;background:#fff!important;padding:0!important}
+    #invoicePaper{margin:0!important;max-width:100%!important;border-radius:0!important;box-shadow:none!important}
+    #invoiceActions{display:none!important}
+  }
 </style>
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://islamyasser8798-cmyk.github.io/sascoffe/">
@@ -389,12 +421,26 @@
       <button onclick="toggleCart(false)" class="text-2xl leading-none">✕</button>
     </div>
   </div>
-  <div id="cartItems" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
-  <div class="border-t border-[#eadfce] p-4 space-y-2 bg-white/60" style="padding-bottom:calc(env(safe-area-inset-bottom,0px) + 1rem)">
+  <!-- ١) الأصناف أول حاجة في الشاشة، من غير سكرول -->
+  <div id="cartItems" class="flex-1 min-h-0 overflow-y-auto p-3 space-y-2" style="min-height:6rem"></div>
+  <!-- ٢) ملخص مضغوط تحت الأصناف + زر الفاتورة -->
+  <div class="shrink-0 border-t border-[#eadfce] bg-white px-3 py-2 space-y-2">
     <div id="upsellStrip" class="hidden"></div>
-    <div class="flex justify-between font-extrabold text-lg"><span id="totalLabel">قيمة الطلب</span><span id="total">0 ج.م</span></div>
-    <div id="discountRow" class="hidden justify-between text-sm font-bold text-green-700"><span id="discountLabel"></span><span id="discountValue"></span></div>
-    <div id="grandRow" class="hidden justify-between font-extrabold text-lg text-orange-300"><span>الإجمالي</span><span id="grandTotal">0 ج.م</span></div>
+    <div class="flex items-end justify-between gap-2">
+      <div class="leading-tight">
+        <div class="text-[10px] text-stone-500"><span id="cartCount" class="rounded-full px-1.5 py-0.5 text-[10px] font-extrabold">0</span> عنصر في السلة</div>
+        <div class="mt-0.5 flex items-baseline gap-1.5"><span id="totalLabel" class="text-[11px] text-stone-500">قيمة الطلب</span><span id="total" class="text-lg font-extrabold">0 ج.م</span></div>
+        <div id="discountRow" class="hidden items-center gap-1 text-[11px] font-bold text-green-700"><span id="discountLabel"></span><span id="discountValue"></span></div>
+        <div id="grandRow" class="hidden items-center gap-1 text-[12px] font-extrabold text-orange-300"><span>الإجمالي</span><span id="grandTotal">0 ج.م</span></div>
+      </div>
+      <button id="invoiceButton" type="button" onclick="openInvoice()" class="shrink-0 rounded-xl border border-orange-400 px-3 py-2 text-[12px] font-extrabold text-orange-200" style="background:rgba(242,106,27,.14)">🧾 فاتورة</button>
+    </div>
+    <button id="checkoutToggle" type="button" onclick="toggleCheckout()" aria-expanded="false" aria-controls="checkoutPanel" class="flex w-full items-center justify-between rounded-xl bg-orange-600 px-3 py-2.5 text-sm font-extrabold text-white">
+      <span>متابعة الطلب · التسليم والدفع</span><span id="checkoutChevron" class="text-xs">▾</span>
+    </button>
+  </div>
+  <!-- ٣) بيانات التسليم والدفع (بتتفتح بالزر اللي فوق) -->
+  <div id="checkoutPanel" class="hidden shrink-0 overflow-y-auto border-t border-[#eadfce] bg-white/60 p-3 space-y-2" style="max-height:54vh;padding-bottom:calc(env(safe-area-inset-bottom,0px) + .9rem)">
     <div class="grid grid-cols-2 gap-2" role="group" aria-label="نوع الطلب">
       <button id="otDelivery" type="button" onclick="setOrderType('delivery')" class="chip active rounded-full px-4 py-2 text-sm font-semibold border border-orange-300">🛵 توصيل</button>
       <button id="otPickup" type="button" onclick="setOrderType('pickup')" class="chip rounded-full px-4 py-2 text-sm font-semibold border border-orange-300">🏪 استلام من الفرع</button>
@@ -440,6 +486,17 @@
     <button id="sendOrderButton" onclick="sendOrder()" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-xl text-lg">إرسال الطلب عبر واتساب 📲</button>
   </div>
 </aside>
+
+<!-- فاتورة الطلب -->
+<div id="invoiceModal" class="hidden fixed inset-0 z-[80] overflow-y-auto bg-black/75 p-3" role="dialog" aria-modal="true" aria-labelledby="invoiceTitle" onclick="closeInvoice()">
+  <div id="invoicePaper" class="mx-auto my-3 w-full max-w-sm overflow-hidden rounded-2xl" onclick="event.stopPropagation()">
+    <div id="invoiceBody"></div>
+    <div id="invoiceActions" class="flex gap-2 border-t border-[#e2d5c4] p-3" style="background:#faf5ee">
+      <button type="button" onclick="window.print()" class="flex-1 rounded-xl bg-[#1a120c] px-3 py-2.5 text-sm font-extrabold text-white">🖨️ طباعة / حفظ</button>
+      <button type="button" onclick="closeInvoice()" class="flex-1 rounded-xl border border-[#c9b4a1] px-3 py-2.5 text-sm font-extrabold" style="background:#fff;color:#1a120c">إغلاق</button>
+    </div>
+  </div>
+</div>
 
 <!-- القائمة الجانبية -->
 <div id="navOverlay" onclick="toggleNav(false)" class="hidden fixed inset-0 z-[55] bg-black/60"></div>
@@ -596,7 +653,7 @@
   v.addEventListener('ended',function(){ v.controls=true; });
 })();
 </script>
-<script src="storefront.js?v=4" defer></script>
-<script src="growth.js?v=4" defer></script>
+<script src="storefront.js?v=5" defer></script>
+<script src="growth.js?v=5" defer></script>
 </body>
   </html>
