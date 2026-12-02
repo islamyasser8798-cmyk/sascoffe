@@ -343,10 +343,6 @@ function openInvoice(){
   $("#invoiceBody").innerHTML = `
     <div class="inv-head">
       <img src="logo-3d.jpg" alt="SASCOFFE" class="inv-logo">
-      <div>
-        <div class="inv-brand">SASCOFFE</div>
-        <div class="inv-tag">PLAY MODE ON</div>
-      </div>
       <h2 id="invoiceTitle" class="inv-title">فاتورة</h2>
     </div>
     <div class="inv-body">
