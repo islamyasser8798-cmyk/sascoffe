@@ -322,7 +322,8 @@ function openInvoice(){
   const disc = typeof window.sascDiscount === "function" ? (window.sascDiscount() || 0) : 0;
   const grand = grandTotal();
   const payName = selectedTransferMethod === "vodafone" ? "فودافون كاش" : selectedTransferMethod === "instapay" ? "إنستاباي" : (isDelivery ? "الدفع عند الاستلام" : "الدفع في الفرع");
-  const when = new Date().toLocaleString("ar-EG", { day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
+  const nowD = new Date();
+  const when = `${nowD.toLocaleString("ar-EG", { day: "numeric" })} ${nowD.toLocaleString("ar-EG", { month: "long" })} · ${nowD.toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" })}`;
   const rows = cart.map(i => `<tr>
       <td class="inv-name">${escapeHtml(i.name)}${i.opts.length ? `<span class="inv-opts">${i.opts.map(escapeHtml).join(" • ")}</span>` : ""}</td>
       <td class="inv-c">${i.qty.toLocaleString("ar-EG")}</td>
@@ -392,25 +393,46 @@ async function sendOrder(){
       const res = await backendPost({ action: "newOrder", phone: normalizePhone(phone), name, total: grandTotal(), type: orderType, addr, pay: (selectedTransferMethod === "vodafone" ? "فودافون كاش" : selectedTransferMethod === "instapay" ? "إنستاباي" : "الدفع عند الاستلام"), items: cart.map(i => ({ n: i.name, q: i.qty, o: (i.opts || []).join("، "), p: i.price })), referral: (typeof window.sascReferralCode === "function" ? window.sascReferralCode() : "") });
       if (res && res.ok) orderInfo = res;
     } catch (e) { orderInfo = null; } // backend down: the order still goes through WhatsApp without a number
-    const lines = cart.map(i => `• ${i.name} ×${i.qty.toLocaleString("ar-EG")}${i.opts.length ? " (" + i.opts.join("، ") + ")" : ""} — ${fmt(i.price * i.qty)}`);
-    let payment = orderType === "delivery" ? "الدفع عند الاستلام" : "الدفع في الفرع";
-    if (selectedTransferMethod === "vodafone") payment = `فودافون كاش (تحويل ${fmt(grandTotal() + TRANSFER_FEE)} شامل رسوم التحويل)`;
-    else if (selectedTransferMethod === "instapay") payment = `إنستاباي (تحويل ${fmt(grandTotal() + TRANSFER_FEE)} شامل رسوم التحويل)`;
-    const time = new Date().toLocaleString("ar-EG", { day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
+    const payName = selectedTransferMethod === "vodafone" ? "فودافون كاش" : selectedTransferMethod === "instapay" ? "إنستاباي" : (orderType === "delivery" ? "الدفع عند الاستلام" : "الدفع في الفرع");
+    const nowD = new Date();
+    const when = `${nowD.toLocaleString("ar-EG", { day: "numeric" })} ${nowD.toLocaleString("ar-EG", { month: "long" })} · ${nowD.toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" })}`;
+    const arNum = n => Number(n).toLocaleString("ar-EG");
+    const padL = (v, w) => { const t = String(v); return t.length >= w ? t : " ".repeat(w - t.length) + t; };
+    const nameW = Math.min(18, Math.max(8, ...cart.map(i => i.name.length)));
+    const itemLines = [];
+    cart.forEach(i => {
+      const nm = i.name.length > nameW ? i.name.slice(0, nameW - 1) + "…" : i.name;
+      itemLines.push(`${padL(arNum(i.price * i.qty), 7)} ${padL(arNum(i.price), 5)} ${padL(arNum(i.qty), 3)}  ${padL(nm, nameW)}`);
+      if (i.opts && i.opts.length) itemLines.push(`${" ".repeat(17)}↳ ${i.opts.join("، ")}`);
+    });
+    const table = ["```",
+      `${padL("الإجمالي", 7)} ${padL("السعر", 5)} ${padL("الكمية", 3)}  ${padL("الصنف", nameW)}`,
+      ...itemLines,
+      "```"].join("\n");
+    const discNow = typeof window.sascDiscount === "function" ? (window.sascDiscount() || 0) : 0;
     const message = [
-      "🧾 *طلب جديد - SASCOFFE*",
-      orderInfo ? `🔢 رقم الطلب: #${orderInfo.orderNumber}` : "",
-      `👤 الاسم: ${name}`,
-      `📞 رقم الموبايل: ${phone}`,
-      orderType === "delivery" ? "🛵 نوع الطلب: توصيل" : "🏪 نوع الطلب: استلام من الفرع",
-      addr ? (orderType === "delivery" ? `📍 العنوان: ${addr}` : `📍 طاولة/ملاحظة: ${addr}`) : "",
-      `💳 الدفع: ${payment}`,
-      "🛒 الطلب:",
-      ...lines,
+      "*SASCOFFE* ☕ *فاتورة طلب*",
+      `#${invoiceRef()}`,
+      when,
+      "━━━━━━━━━━━━",
+      `*نوع الطلب:* ${orderType === "delivery" ? "توصيل" : "استلام من الفرع"}`,
+      `*طريقة الدفع:* ${payName}`,
+      `*الاسم:* ${name}`,
+      `*الموبايل:* ${phone}`,
+      (orderType === "delivery" && addr) ? `*العنوان:* ${addr}` : "",
+      (orderType !== "delivery" && addr) ? `*ملاحظات:* ${addr}` : "",
+      orderInfo ? `*رقم الطلب:* #${orderInfo.orderNumber}` : "",
+      "━━━━━━━━━━━━",
+      "*تفاصيل الطلب*",
+      table,
       ...(typeof window.sascOrderExtras === "function" ? window.sascOrderExtras() : []),
-      `💰 الإجمالي: ${fmt(grandTotal())}`,
-      orderInfo ? `⭐ نقاط الولاء: هتتحسب بعد تأكيد طلبك من الموظف` : "",
-      `🕐 وقت الطلب: ${time}`
+      `*قيمة الطلب:* ${fmt(total())}`,
+      discNow > 0 ? `*الخصم:* − ${fmt(discNow)}` : "",
+      `*الإجمالي:* ${fmt(grandTotal())}`,
+      selectedTransferMethod ? `التحويل الإلكتروني: ${fmt(grandTotal() + TRANSFER_FEE)} شامل رسوم تحويل ${fmt(TRANSFER_FEE)}.` : "",
+      "━━━━━━━━━━━━",
+      "شكراً لطلبك من SASCOFFE ☕",
+      "01002114412 · SASCOFFE .. PLAY MODE ON"
     ].filter(Boolean).join("\n");
     const whatsappUrl = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(message)}`;
     cart = [];
