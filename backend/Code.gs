@@ -371,7 +371,7 @@ function dashDataBuild_() {
 }
 
 var ORDER_SET = { confirm: "تم", preparing: "جاري التحضير", ready: "جاهز", delivered: "تم التسليم", cancel: "ملغي" };
-function setOrderStatus(orderNumber, action) {
+function setOrderStatus(orderNumber, action, extra) {
   assertStaff_();
   if (!ORDER_SET[action]) throw new Error("bad_status");
   return withLock_(function () {
@@ -380,6 +380,14 @@ function setOrderStatus(orderNumber, action) {
     for (var i = last; i >= 2; i--) {
       if (String(sh.getRange(i, 2).getValue()) === String(orderNumber)) {
         sh.getRange(i, 6).setValue(ORDER_SET[action]);
+        if (extra && typeof extra === "object" && action === "confirm") {
+          var dd = parseDetails_(sh.getRange(i, 9).getValue()) || { type: "pickup", addr: "", pay: "" };
+          var fee = Math.max(0, Math.min(100000, Number(extra.fee) || 0));
+          var eta = clip_(extra.eta, 60);
+          if (fee > 0) dd.fee = fee; else delete dd.fee;
+          if (eta) dd.eta = eta; else delete dd.eta;
+          sh.getRange(i, 9).setValue(JSON.stringify(dd));
+        }
         var msg = "تم التحديث";
         if (action !== "cancel") {
           var res = confirmOrderRow_(ss, sh, i);
@@ -570,7 +578,7 @@ function staffCall_(body) {
     switch (String(body.fn)) {
       case "dashData": r = dashData(); break;
       case "pulse": r = pulse(); break;
-      case "setOrderStatus": r = setOrderStatus(a[0], a[1]); break;
+      case "setOrderStatus": r = setOrderStatus(a[0], a[1], a[2]); break;
       case "editOrder": r = editOrder(a[0], a[1]); break;
       case "setReservationStatus": r = setReservationStatus(a[0], a[1]); break;
       case "staffRedeem": r = staffRedeem(a[0], a[1]); break;
