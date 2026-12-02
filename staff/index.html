@@ -8,6 +8,11 @@ body{margin:0;background:#12100e;color:#f4ece4;font-family:Tahoma,Arial,sans-ser
 header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;background:#1d1814;border-bottom:1px solid #3a2f26;position:sticky;top:0;z-index:20}
 header h1{margin:0;font-size:17px;color:#f0a24a}header small{color:#9c8f84;display:block;font-size:11px}
 .hb{display:flex;gap:6px;align-items:center}
+.hb a.cash{display:inline-flex;align-items:center;gap:5px;background:#e8872a;color:#1a1008;border-radius:999px;padding:8px 12px;font-size:13px;font-weight:bold;text-decoration:none;white-space:nowrap;flex:none}
+.hb a.cash:active{background:#c96f1d}
+header>div:first-child{min-width:0}
+header h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:470px){header{padding:9px 10px;gap:6px}header h1{font-size:14px}header h1 .tt{display:none}header small{font-size:10px}.hb{gap:4px}.hb a.cash{padding:7px 9px;font-size:12px;gap:4px}#snd{padding:7px 9px;font-size:12px}}
 #snd{border:0;border-radius:999px;padding:8px 12px;font-size:13px;font-weight:bold;cursor:pointer;background:#e8872a;color:#1a1008}
 #snd.on{background:#173a22;color:#7be09a}
 nav{display:flex;gap:6px;padding:8px 12px;overflow-x:auto;background:#17130f;position:sticky;top:55px;z-index:19}
@@ -61,7 +66,7 @@ table{width:100%;border-collapse:collapse;background:#1d1814}th,td{padding:9px 8
 .cf{display:flex;flex-direction:column;gap:6px;margin:10px 0 4px;padding:10px;border:1px solid #3a2f26;border-radius:12px;background:#241d17}.cf b{color:#f0a24a;font-size:14px}.cf label{font-size:12px;color:#b3a699}.cf input{width:100%}
 @media print{body *{visibility:hidden}#ov,#ov *{visibility:visible}#ov{position:absolute;background:#fff;padding:0}.invb{display:none}}
 </style><meta name="theme-color" content="#12100e"><meta name="robots" content="noindex,nofollow">
-<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="../apple-touch-icon.png"><link rel="icon" type="image/png" href="../icon-192.png">
+<link rel="manifest" href="/sascoffe/staff/manifest.json"><link rel="apple-touch-icon" href="/sascoffe/apple-touch-icon.png"><link rel="icon" type="image/png" href="/sascoffe/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="SAS لوحة"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>#lg{position:fixed;inset:0;z-index:200;background:#12100e;display:none;align-items:center;justify-content:center;padding:20px}#lg .bx{width:100%;max-width:340px;text-align:center}#lg img{width:96px;height:96px;border-radius:22px;margin-bottom:10px}#lg h2{margin:0 0 14px;color:#f0a24a}#lg input{width:100%;font-size:24px;text-align:center;letter-spacing:6px;margin-bottom:10px}#lg .btn{width:100%;padding:13px;font-size:16px}#lge{color:#ff9b8a;min-height:22px;margin-top:10px;font-size:14px}</style></head><body><div id="lg"><div class="bx"><img src="../icon-192.png" alt=""><h2>SASCOFFE | لوحة الموظفين</h2><input id="pin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="الرقم السري" maxlength="12"><button class="btn" id="lgb">دخول</button><div id="lge"></div></div></div>
 <script>
@@ -85,18 +90,18 @@ else e.textContent="حصل خطأ، حاول تاني."}).catch(function(){busy=
 document.addEventListener("DOMContentLoaded",function(){document.getElementById("lgb").onclick=login;document.getElementById("pin").addEventListener("keydown",function(ev){if(ev.key==="Enter")login()});
 var hb=document.querySelector(".hb");if(hb)hb.insertAdjacentHTML("beforeend",'<button class="btn g" onclick="sasLogout()" title="خروج">🔒</button>');
 if(!TK)showLogin()});
-if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});
+if("serviceWorker" in navigator)navigator.serviceWorker.register("/sascoffe/staff/sw.js",{scope:"/sascoffe/staff/"}).catch(function(){});
 })();
 </script>
 <div id="alarm" onclick="ackAlarm(true)"></div>
-<header><div><h1>☕ SASCOFFE | لوحة الموظفين</h1><small id="upd">...</small></div>
-<div class="hb"><button id="snd" onclick="toggleSound()">🔕 فعّل الجرس</button><button class="btn g" onclick="load(true)">⟳</button></div></header>
+<header><div><h1>☕ SASCOFFE <span class="tt">| لوحة الموظفين</span></h1><small id="upd">...</small></div>
+<div class="hb"><a class="cash" href="https://islamyasser8798-cmyk.github.io/sascoffe-pos/" target="_blank" rel="noopener">🧾 الكاشير</a><button id="snd" onclick="toggleSound()">🔕 فعّل الجرس</button><button class="btn g" onclick="load(true)">⟳</button></div></header>
 <nav id="nav"></nav>
 <main id="main"><div class="empty">⏳ جاري التحميل...</div></main>
 <div id="ov" onclick="if(event.target===this)closeInv()"></div>
 <div id="msg"></div>
 <script>
-var D=null,TAB="home",Q="",OF="active",RF="active",VER=null,KNOWN=null,KNOWNR=null,ALARM=[],AC=null,SOUND=false,RING=null,BLINK=null,BUSY=false,POSD=null,POSERR=false;
+var D=null,TAB="home",Q="",OF="active",RF="active",VER=null,KNOWN=null,KNOWNR=null,ALARM=[],AC=null,SOUND=false,RING=null,BLINK=null,BUSY=false;
 var TABS=[["home","الرئيسية"],["orders","الأوردرات"],["res","الحجوزات"],["loy","النقط"]];
 var ST_AR={pending:"جديد",confirmed:"مؤكد",preparing:"بيتحضر",ready:"جاهز",delivering:"في الطريق",delivered:"تم التسليم",cancelled:"ملغي",other:"أخرى"};
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
@@ -129,8 +134,7 @@ function detect(d){
  if(nw.length){toast("🔔 أوردر جديد #"+nw[0].number);showAlarm()}else showAlarm();
  if(nr.length){toast("📅 حجز جديد من "+nr[0].name);chime()}}
 /* ---------- data ---------- */
-function loadPos(){google.script.run.withSuccessHandler(function(p){POSD=p;POSERR=false;if(TAB=="home")render()}).withFailureHandler(function(){POSERR=true;if(TAB=="home")render()}).posData()}
-function load(force){if(BUSY&&!force)return;BUSY=true;loadPos();google.script.run.withSuccessHandler(function(d){BUSY=false;D=d;mergeLocalFees();VER=d.ver;$("upd").textContent="آخر تحديث: "+d.now;detect(d);render()}).withFailureHandler(function(e){BUSY=false;if(!D)$("main").innerHTML='<div class="empty">تعذر التحميل: '+esc(e.message||e)+'</div>'}).dashData()}
+function load(force){if(BUSY&&!force)return;BUSY=true;google.script.run.withSuccessHandler(function(d){BUSY=false;D=d;mergeLocalFees();VER=d.ver;$("upd").textContent="آخر تحديث: "+d.now;detect(d);render()}).withFailureHandler(function(e){BUSY=false;if(!D)$("main").innerHTML='<div class="empty">تعذر التحميل: '+esc(e.message||e)+'</div>'}).dashData()}
 function poll(){google.script.run.withSuccessHandler(function(v){if(VER!==null&&v!==VER)load()}).withFailureHandler(function(){}).pulse()}
 var TICK=0;setInterval(function(){TICK++;poll();if(TICK%10==0)load()},6000);
 function age(ts){if(!ts)return"";var m=Math.floor((Date.now()-ts)/60000);if(m<1)return"دلوقتي";if(m<60)return"من "+m+" دقيقة";var h=Math.floor(m/60);return h<24?"من "+h+" ساعة":"من "+Math.floor(h/24)+" يوم"}
@@ -164,9 +168,7 @@ function rCard(r){var b="";var i=esc(r.id);
  return '<div class="oc'+(r.code=="pending"?" new":"")+'"><div class="top"><span class="n" style="font-size:16px">'+i+'</span>'+badge(r.code,r.label)+'</div><div>'+esc(r.name)+' · <a class="num" href="tel:'+esc(r.phone)+'">'+esc(r.phone)+'</a></div><div>⚽ '+esc(r.match)+'</div><div class="meta">📅 '+esc(r.date)+' · 🕒 '+esc(r.time)+' · 👥 '+esc(r.guests)+'</div><div class="items">☕ '+esc(r.drinks)+(r.notes?'<br>📝 '+esc(r.notes):'')+'</div><div class="row">'+b+'</div></div>'}
 function cnt(a,fn){return a.filter(fn).length}
 function render(){nav();if(!D)return;var h="";
- if(TAB=="home"){var s=D.summary;h+='<div class="cards">'+c("أوردرات جديدة",s.pendingOrders,s.pendingOrders>0)+c("أوردرات النهارده",s.todayOrders)+c("مبيعات الموقع النهارده (ج)",s.todayTotal)+c("حجوزات جديدة",s.pendingRes,s.pendingRes>0)+c("حجوزات جاية مؤكدة",s.upcomingRes)+c("عملاء النقط",s.customers)+'</div>';
-  if(POSD&&POSD.today){var pt=POSD.today;var sumAll=Math.round((Number(s.todayTotal||0)+Number(pt.total||0))*100)/100;h+='<h2>الكاشير النهارده</h2><div class="cards">'+c("فواتير الكاشير",pt.orders)+c("مبيعات الكاشير (ج)",pt.total)+c("كاش في الدرج (ج)",pt.cash)+c("إجمالي النهارده موقع + كاشير (ج)",sumAll)+'</div>'+(POSD.shift?'<div class="empty">وردية مفتوحة من '+esc(POSD.shift.opened)+' · '+esc(POSD.shift.orders)+' فاتورة · '+esc(POSD.shift.total)+' ج</div>':'<div class="empty">مفيش وردية كاشير مفتوحة</div>')}
-  else if(POSERR)h+='<div class="empty">أرقام الكاشير مش ظاهرة دلوقتي</div>';
+ if(TAB=="home"){var s=D.summary;h+='<div class="cards">'+c("أوردرات جديدة",s.pendingOrders,s.pendingOrders>0)+c("أوردرات النهارده",s.todayOrders)+c("مبيعات النهارده (ج)",s.todayTotal)+c("حجوزات جديدة",s.pendingRes,s.pendingRes>0)+c("حجوزات جاية مؤكدة",s.upcomingRes)+c("عملاء النقط",s.customers)+'</div>';
   var po=D.orders.filter(function(o){return o.code=="pending"}).slice(0,8),pr=D.reservations.filter(function(r){return r.code=="pending"}).slice(0,8);
   h+='<h2>أوردرات جديدة</h2>'+(po.length?'<div class="list">'+po.map(oCard).join("")+'</div>':'<div class="empty">مفيش أوردرات جديدة ✔</div>');
   h+='<h2>حجوزات جديدة</h2>'+(pr.length?'<div class="list">'+pr.map(rCard).join("")+'</div>':'<div class="empty">مفيش حجوزات جديدة ✔</div>')}
