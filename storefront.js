@@ -321,7 +321,7 @@ function openInvoice(){
   const sub = total();
   const disc = typeof window.sascDiscount === "function" ? (window.sascDiscount() || 0) : 0;
   const grand = grandTotal();
-  const payName = selectedTransferMethod === "vodafone" ? "فودافون كاش" : selectedTransferMethod === "instapay" ? "إنستاباي" : "الدفع عند الاستلام";
+  const payName = selectedTransferMethod === "vodafone" ? "فودافون كاش" : selectedTransferMethod === "instapay" ? "إنستاباي" : (isDelivery ? "الدفع عند الاستلام" : "الدفع في الفرع");
   const when = new Date().toLocaleString("ar-EG", { day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit" });
   const rows = cart.map(i => `<tr>
       <td class="inv-name">${escapeHtml(i.name)}${i.opts.length ? `<span class="inv-opts">${i.opts.map(escapeHtml).join(" • ")}</span>` : ""}</td>
@@ -398,7 +398,7 @@ async function sendOrder(){
       if (res && res.ok) orderInfo = res;
     } catch (e) { orderInfo = null; } // backend down: the order still goes through WhatsApp without a number
     const lines = cart.map(i => `• ${i.name} ×${i.qty.toLocaleString("ar-EG")}${i.opts.length ? " (" + i.opts.join("، ") + ")" : ""} — ${fmt(i.price * i.qty)}`);
-    let payment = "الدفع عند الاستلام";
+    let payment = orderType === "delivery" ? "الدفع عند الاستلام" : "الدفع في الفرع";
     if (selectedTransferMethod === "vodafone") payment = `فودافون كاش (تحويل ${fmt(grandTotal() + TRANSFER_FEE)} شامل رسوم التحويل)`;
     else if (selectedTransferMethod === "instapay") payment = `إنستاباي (تحويل ${fmt(grandTotal() + TRANSFER_FEE)} شامل رسوم التحويل)`;
     const time = new Date().toLocaleString("ar-EG", { day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
@@ -694,4 +694,12 @@ try { if ("serviceWorker" in navigator && location.protocol.startsWith("http")) 
 [["ميلك شيك|لوتس","assets/cups/lotus-shake.webp"],["ميلك شيك|نوتيلا","assets/cups/nutella-shake.webp"],["فرابيه|فرابتشيتو","assets/cups/frappe-classic.webp"],["فرابيه|فرابيه قهوة","assets/cups/frappe-coffee.webp"],["فرابيه|فرابيه كراميل","assets/cups/frappe-caramel.webp"],["فرابيه|فرابيه لوتس","assets/cups/frappe-lotus.webp"],["موهيتو|موهيتو كلاسيك","assets/cups/mojito-classic.webp"],["موهيتو|موهيتو فراولة","assets/cups/mojito-strawberry.webp"],["موهيتو|موهيتو باشون فروت","assets/cups/mojito-passion.webp"],["موهيتو|موهيتو مانجو","assets/cups/mojito-mango.webp"],["موهيتو|موهيتو كيوي","assets/cups/mojito-kiwi.webp"],["موهيتو|موهيتو ميكس بيري","assets/cups/mojito-mixberry.webp"],["مشروبات مثلجة|آيس لاتيه","assets/cups/iced-latte.webp"],["مشروبات مثلجة|آيس موكا","assets/cups/iced-mocha.webp"],["مشروبات مثلجة|آيس سبانيش لاتيه","assets/cups/iced-spanish.webp"],["مشروبات مثلجة|آيس كراميل لاتيه","assets/cups/iced-caramel.webp"],["مشروبات مثلجة|آيس فانيليا لاتيه","assets/cups/iced-vanilla.webp"],["مشروبات ساخنة|شاي","assets/cups/tea.webp"]].forEach(([k,v])=>PRODUCT_ART.set(k,v));
 
 // Matches panel (loaded separately)
-(function(){var s=document.createElement("script");s.src="matches.js?v=2";s.defer=true;document.head.appendChild(s);})();
+(function(){var s=document.createElement("script");s.src="matches.js?v=3";s.defer=true;document.head.appendChild(s);})();
+
+/* فتح لوحة مباريات اليوم من القائمة الجانبية (الزر بتبنيها matches.js في الهيدر) */
+window.openMatches = function(){
+  const b = document.getElementById("matchesBtn");
+  if (b) { b.click(); return; }
+  const m = document.getElementById("matchesModal");
+  if (m) { m.classList.remove("hidden"); m.setAttribute("aria-hidden","false"); }
+};
