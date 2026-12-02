@@ -561,15 +561,26 @@ if (!standalone) $("#installBtn").classList.remove("hidden");
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredPrompt = e; });
 window.addEventListener("appinstalled", () => { $("#installBtn").classList.add("hidden"); $("#installBar").classList.add("hidden"); });
 const inApp = /FBAN|FBAV|Instagram|Line\/|Snapchat|TikTok|; wv\)/i.test(navigator.userAgent);
-function dismissBar(){ $("#installBar").classList.add("hidden"); try{ localStorage.setItem("installDismissed", Date.now()); }catch(e){} }
+function hideInstallBar(permanent){
+  const bar = $("#installBar"); if (bar) bar.classList.add("hidden");
+  if (permanent) { try{ localStorage.setItem("sasc_install_done","1"); }catch(e){} }
+}
+function dismissBar(){ hideInstallBar(true); }
 (function(){
   if (standalone) return;
-  let d = 0; try{ d = +localStorage.getItem("installDismissed")||0; }catch(e){}
-  if (Date.now()-d < 3*864e5) return;
+  let done = false; try{ done = localStorage.getItem("sasc_install_done")==="1"; }catch(e){}
+  if (done) return;                       // اتقفلت قبل كده: متظهرش تاني
+  if (window.scrollY > 300) return;       // متغطيش على المنتجات
   setTimeout(()=>{
+    if (window.scrollY > 300) return;
     if (inApp) $("#installBarText").innerHTML = "⚠️ افتح الرابط في <b class='text-orange-400'>Chrome أو Safari</b> من قائمة ⋮ عشان تقدر تثبّت التطبيق";
     $("#installBar").classList.remove("hidden");
-  }, 2500);
+    setTimeout(()=>hideInstallBar(true), 9000);   // تقفل لوحدها بعد ٩ ثواني
+  }, 3500);
+  window.addEventListener("scroll", ()=>{
+    const bar = $("#installBar");
+    if (bar && !bar.classList.contains("hidden") && window.scrollY > 300) hideInstallBar(true);
+  }, { passive: true });
 })();
 function installApp(){
   if (deferredPrompt){ deferredPrompt.prompt(); deferredPrompt = null; $("#installBar").classList.add("hidden"); return; }
