@@ -322,7 +322,7 @@ function openInvoice(){
   const disc = typeof window.sascDiscount === "function" ? (window.sascDiscount() || 0) : 0;
   const grand = grandTotal();
   const payName = selectedTransferMethod === "vodafone" ? "فودافون كاش" : selectedTransferMethod === "instapay" ? "إنستاباي" : (isDelivery ? "الدفع عند الاستلام" : "الدفع في الفرع");
-  const when = new Date().toLocaleString("ar-EG", { day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit" });
+  const when = new Date().toLocaleString("ar-EG", { day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
   const rows = cart.map(i => `<tr>
       <td class="inv-name">${escapeHtml(i.name)}${i.opts.length ? `<span class="inv-opts">${i.opts.map(escapeHtml).join(" • ")}</span>` : ""}</td>
       <td class="inv-c">${i.qty.toLocaleString("ar-EG")}</td>
@@ -332,7 +332,7 @@ function openInvoice(){
   const metaRows = [
     ["رقم الفاتورة", `<span dir="ltr">#${invoiceRef()}</span>`],
     ["التاريخ", when],
-    ["نوع الطلب", isDelivery ? "توصيل 🛵" : "استلام من الفرع 🏪"],
+    ["نوع الطلب", isDelivery ? "توصيل" : "استلام من الفرع"],
     ["طريقة الدفع", payName],
     name ? ["الاسم", escapeHtml(name)] : null,
     phone ? ["الموبايل", `<span dir="ltr">${escapeHtml(phone)}</span>`] : null,
