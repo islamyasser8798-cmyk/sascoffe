@@ -414,7 +414,7 @@
 
   function ensureUI(){
     if (document.getElementById("matchesBtn")) return;
-    var rb = document.getElementById("openReservationBtn");
+    var rb = document.getElementById("matchesAnchor") || document.getElementById("openReservationBtn");
     var b = document.createElement("button");
     b.id = "matchesBtn"; b.type = "button";
     b.setAttribute("aria-label","مباريات اليوم"); b.title = "مباريات اليوم";
@@ -529,4 +529,3 @@
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", ensureUI); else ensureUI();
 })();
-
