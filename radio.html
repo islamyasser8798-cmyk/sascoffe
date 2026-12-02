@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>راديو SAS | SASCOFFE</title>
+<meta name="description" content="راديو SASCOFFE: كلاسيكيات مصرية من التسعينات، تشغيل مباشر من Spotify وأنت قاعد في مكانك.">
+<meta name="theme-color" content="#1a120c">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;font-family:'Cairo',sans-serif;background:#100c09;color:#f5eee7;color-scheme:dark;
+    background-image:radial-gradient(ellipse 70% 40% at 50% -6%,rgba(242,106,27,.20),transparent 70%),
+                     radial-gradient(ellipse 60% 35% at 100% 105%,rgba(242,106,27,.10),transparent 70%);
+    background-repeat:no-repeat;min-height:100vh}
+  a{color:inherit;text-decoration:none}
+
+  /* ---------- header ---------- */
+  header{position:sticky;top:0;z-index:30;background:rgba(26,18,12,.94);backdrop-filter:blur(10px);
+    border-bottom:1px solid #3a2517;box-shadow:0 8px 20px rgba(0,0,0,.35);
+    padding-top:env(safe-area-inset-top,0px)}
+  .head-in{max-width:900px;margin:0 auto;padding:.65rem .9rem;display:flex;align-items:center;justify-content:space-between;gap:.6rem}
+  .logo{display:flex;align-items:center;gap:.5rem;min-width:0}
+  .logo img{height:2.6rem;width:auto;border-radius:.6rem;mix-blend-mode:lighten;display:block}
+  .head-links{display:flex;align-items:center;gap:.4rem;flex:none}
+  .pill{display:inline-flex;align-items:center;gap:.3rem;height:2.35rem;padding:0 .8rem;border-radius:999px;
+    background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.10);font-size:.75rem;font-weight:800;
+    color:#f5eee7;white-space:nowrap;transition:background .15s ease}
+  .pill:hover{background:rgba(255,255,255,.18)}
+  .pill.orange{background:#f26a1b;border-color:#f26a1b}
+  .pill.orange:hover{background:#ff7b2d}
+
+  /* ---------- hero ---------- */
+  main{max-width:900px;margin:0 auto;padding:1.1rem .9rem 0}
+  .hero{text-align:center;padding:.4rem 0 .2rem}
+  .kicker{display:inline-flex;align-items:center;gap:.4rem;margin:0 0 .55rem;padding:.22rem .7rem;border-radius:999px;
+    border:1px solid rgba(242,106,27,.42);background:rgba(242,106,27,.12);color:#ffb27a;
+    font-size:.66rem;font-weight:800;letter-spacing:.06em;direction:ltr}
+  h1{margin:0;font-size:clamp(1.85rem,7vw,2.9rem);font-weight:900;line-height:1.15;letter-spacing:-.01em;
+    background:linear-gradient(180deg,#fff 18%,#ffb98a 92%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .lead{margin:.5rem auto 0;max-width:34rem;font-size:.95rem;line-height:1.85;color:#d9cabb}
+
+  /* ---------- player ---------- */
+  .player-card{margin:1rem 0 0;border:1px solid #4a3729;border-radius:1.1rem;overflow:hidden;
+    background:linear-gradient(160deg,#241a13 0%,#18110d 100%);box-shadow:0 18px 36px rgba(0,0,0,.45),inset 0 1px rgba(255,255,255,.05)}
+  .player-head{display:flex;align-items:center;gap:.7rem;padding:.7rem .85rem;border-bottom:1px solid #3a2517}
+  .bars{display:flex;align-items:flex-end;gap:2px;height:1.35rem;flex:none}
+  .bars i{display:block;width:3px;border-radius:2px;background:#f26a1b;height:100%;transform-origin:bottom;
+    animation:eq 1.1s ease-in-out infinite}
+  .bars i:nth-child(2){animation-delay:.18s;background:#ff8b3d}
+  .bars i:nth-child(3){animation-delay:.36s}
+  .bars i:nth-child(4){animation-delay:.54s;background:#ff8b3d}
+  @keyframes eq{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
+  @media(prefers-reduced-motion:reduce){.bars i{animation:none;transform:scaleY(.6)}}
+  .pl-title{margin:0;font-size:.92rem;font-weight:800;line-height:1.4}
+  .pl-sub{margin:.15rem 0 0;font-size:.68rem;line-height:1.6;color:#b8a99a}
+  .embed-wrap{height:500px;background:#121212}
+  .embed-wrap iframe{display:block;width:100%;height:100%;border:0}
+  .hint{margin:0;padding:.55rem .85rem;font-size:.7rem;line-height:1.7;color:#b8a99a;border-top:1px solid #2a1c13}
+
+  /* ---------- links ---------- */
+  .links{display:grid;grid-template-columns:1fr;gap:.6rem;margin:1rem 0 0}
+  .btn{display:flex;align-items:center;justify-content:center;gap:.45rem;min-height:3rem;border-radius:.85rem;
+    font-weight:800;font-size:.95rem;text-align:center;transition:transform .15s ease,background .15s ease,box-shadow .15s ease}
+  .btn-primary{background:#f26a1b;color:#fff;border:0;border-bottom:3px solid #b7470e;box-shadow:0 8px 18px rgba(242,106,27,.26)}
+  .btn-primary:hover{background:#ff7b2d}
+  .btn-primary:active{transform:translateY(2px);border-bottom-width:1px}
+  .btn-ghost{background:#211811;border:1px solid #6b4c37;color:#f5eee7}
+  .btn-ghost:hover{border-color:#f26a1b;background:#2a1c13}
+
+  /* ---------- footer ---------- */
+  footer{max-width:900px;margin:0 auto;padding:1.2rem .9rem calc(1.4rem + env(safe-area-inset-bottom,0px));
+    text-align:center;color:#a89584;font-size:.74rem;line-height:1.9}
+  footer .brand{font-weight:800;color:#c2b3a5;letter-spacing:.04em;direction:ltr}
+  footer a.credit{color:#a89584;border-bottom:1px dotted #6b4c37}
+  footer a.credit:hover{color:#ffb27a;border-color:#ffb27a}
+
+  @media(min-width:640px){
+    .head-in{padding:.7rem 1rem}
+    main{padding:1.6rem 1rem 0}
+    .embed-wrap{height:460px}
+    .links{grid-template-columns:1fr 1fr}
+    .lead{font-size:1rem}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="head-in">
+    <a href="./" class="logo" aria-label="SASCOFFE - الرئيسية">
+      <img src="logo-3d.jpg" alt="SASCOFFE - PLAY MODE ON">
+    </a>
+    <div class="head-links">
+      <a href="./" class="pill">☕ المنيو</a>
+      <a href="beans.html" class="pill orange">🫘 المتجر</a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="hero" aria-labelledby="radioTitle">
+    <p class="kicker">SASCOFFE • PLAY MODE ON</p>
+    <h1 id="radioTitle">راديو SAS</h1>
+    <p class="lead">كلاسيكيات مصرية من التسعينات، نضيفة وبتحلّي القعدة. شغّل الأغاني واطلب مشروبك، والصوت جاي من <span dir="ltr">Spotify</span></p>
+  </section>
+
+  <section class="player-card" aria-label="مشغل راديو SAS">
+    <div class="player-head">
+      <span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <div>
+        <p class="pl-title">أجمل أغاني التسعينات</p>
+        <p class="pl-sub">100 أغنية • عمرو دياب، إيهاب توفيق، حميد الشاعري وأكتر</p>
+      </div>
+    </div>
+    <div class="embed-wrap">
+      <iframe
+        src="https://open.spotify.com/embed/playlist/14hj5cOYvn7tFNiIMjTuou?utm_source=generator&theme=0"
+        title="مشغل Spotify - أجمل أغاني التسعينات"
+        allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+        loading="lazy"></iframe>
+    </div>
+    <p class="hint"><span aria-hidden="true">🎧</span> مفيش صوت؟ دوس ▶ جوه المشغل. التشغيل من <span dir="ltr">Spotify</span> ومحتاج نت.</p>
+  </section>
+
+  <nav class="links" aria-label="روابط SASCOFFE">
+    <a href="./" class="btn btn-primary">☕ اطلب من المنيو</a>
+    <a href="beans.html" class="btn btn-ghost">🫘 بن SASCOFFE</a>
+  </nav>
+</main>
+
+<footer>
+  <p style="margin:0">كعابيش، الطوابق، فيصل، الجيزة • يوميًا من 9 الصبح لحد 3 الفجر</p>
+  <p class="brand" style="margin:.4rem 0 0">SASCOFFE • PLAY MODE ON ▶</p>
+  <p style="margin:.35rem 0 0">تصميم وتطوير <a class="credit" href="https://islamyasser8798-cmyk.github.io/" target="_blank" rel="noopener noreferrer" dir="ltr">Islam Yasser Creative Films</a></p>
+</footer>
+
+</body>
+</html>
