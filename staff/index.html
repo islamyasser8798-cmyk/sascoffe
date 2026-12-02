@@ -220,112 +220,66 @@ function doConfirm(){
 
 
 /* ---------- invoice image + native share (staff sends the final receipt as a picture) ---------- */
-function invFit(x, txt, maxW){
-  txt = String(txt == null ? "" : txt);
-  if (x.measureText(txt).width <= maxW) return txt;
-  var t = txt;
-  while (t.length > 1 && x.measureText(t + "…").width > maxW) t = t.slice(0, -1);
-  return t + "…";
-}
-function drawInvCanvas(o){
-  var d = o.d || {}, it = d.items || [];
-  var fee = dFee(o), eta = dEta(o);
-  var W = 760, P = 30;
-  var kv = [["رقم الطلب", "#" + o.number], ["التاريخ", o.time || ""], ["العميل", o.name || ""], ["الموبايل", o.phone || ""]];
-  if (d.type) kv.push(["نوع الطلب", d.type == "delivery" ? "توصيل" : "استلام من الفرع"]);
-  if (d.type == "delivery" && eta) kv.push(["مدة التوصيل", eta]);
-  if (d.addr) kv.push([d.type == "delivery" ? "العنوان" : "طاولة/ملاحظة", d.addr]);
-  if (d.pay) kv.push(["الدفع", d.pay]);
-  kv.push(["الحالة", o.label || ""]);
-  var sum = 0;
-  it.forEach(function(i){ sum += (Number(i.p) || 0) * (Number(i.q) || 0); });
-  if (!it.length) sum = Number(o.total) || 0;
-  var H = 128 + kv.length * 34 + 44 + it.length * 46 + 44 + 96 + 104;
-  var c = document.createElement("canvas");
-  c.width = W * 2; c.height = H * 2;
-  var x = c.getContext("2d");
-  x.scale(2, 2);
-  x.fillStyle = "#ffffff"; x.fillRect(0, 0, W, H);
-  x.textBaseline = "alphabetic";
-  x.fillStyle = "#1a120c"; x.fillRect(0, 0, W, 104);
-  x.textAlign = "right"; x.fillStyle = "#f0a24a"; x.font = "bold 30px Tahoma,Arial";
-  x.fillText("SASCOFFE", W - P, 48);
-  x.fillStyle = "#fdba74"; x.font = "bold 14px Tahoma,Arial";
-  x.fillText("PLAY MODE ON", W - P, 72);
-  x.textAlign = "left"; x.fillStyle = "#ffffff"; x.font = "bold 20px Tahoma,Arial";
-  x.fillText("فاتورة طلب", P, 48);
-  x.fillStyle = "#d9cdc1"; x.font = "14px Tahoma,Arial";
-  x.fillText("#" + o.number, P, 72);
-  var y = 138;
-  kv.forEach(function(r){
-    x.textAlign = "right"; x.fillStyle = "#8a7767"; x.font = "14px Tahoma,Arial";
-    x.fillText(r[0], W - P, y);
-    x.textAlign = "left"; x.fillStyle = "#1a120c"; x.font = "bold 15px Tahoma,Arial";
-    x.fillText(invFit(x, r[1], 380), P, y);
-    x.strokeStyle = "#efe6db"; x.lineWidth = 1;
-    x.beginPath(); x.moveTo(P, y + 11); x.lineTo(W - P, y + 11); x.stroke();
-    y += 34;
-  });
-  y += 14;
-  var nameR = W - P, qtyC = 392, priceC = 280, totL = P;
-  x.fillStyle = "#f6efe7"; x.fillRect(P - 6, y - 20, W - 2 * P + 12, 32);
-  x.fillStyle = "#6b5a4b"; x.font = "bold 13px Tahoma,Arial";
-  x.textAlign = "right"; x.fillText("الصنف", nameR, y);
-  x.textAlign = "center"; x.fillText("الكمية", qtyC, y); x.fillText("السعر", priceC, y);
-  x.textAlign = "left"; x.fillText("الإجمالي", totL, y);
-  y += 34;
-  it.forEach(function(i){
-    var line = (Number(i.p) || 0) * (Number(i.q) || 0);
-    x.fillStyle = "#1a120c"; x.font = "bold 15px Tahoma,Arial"; x.textAlign = "right";
-    x.fillText(invFit(x, i.n, 330), nameR, y);
-    x.font = "14px Tahoma,Arial"; x.textAlign = "center";
-    x.fillText(String(i.q), qtyC, y); x.fillText(String(i.p), priceC, y);
-    x.textAlign = "left"; x.font = "bold 15px Tahoma,Arial";
-    x.fillText(String(line), totL, y);
-    if (i.o) { x.textAlign = "right"; x.font = "12px Tahoma,Arial"; x.fillStyle = "#8a7767"; x.fillText(invFit(x, i.o, 330), nameR, y + 17); }
-    y += 46;
-    x.strokeStyle = "#f2ebe3"; x.beginPath(); x.moveTo(P, y - 16); x.lineTo(W - P, y - 16); x.stroke();
-  });
-  if (!it.length) {
-    x.textAlign = "center"; x.fillStyle = "#8a7767"; x.font = "14px Tahoma,Arial";
-    x.fillText("تفاصيل الأصناف غير متاحة", W / 2, y + 8);
-    y += 30;
-  }
-  y += 16;
-  x.textAlign = "right"; x.fillStyle = "#8a7767"; x.font = "14px Tahoma,Arial";
-  x.fillText("مجموع الأصناف", W - P, y);
-  x.textAlign = "left"; x.fillStyle = "#1a120c"; x.font = "bold 15px Tahoma,Arial";
-  x.fillText(String(sum) + " ج", P, y);
-  y += 34;
-  if (fee > 0) {
-    x.textAlign = "right"; x.fillStyle = "#8a7767"; x.font = "14px Tahoma,Arial";
-    x.fillText("التوصيل", W - P, y);
-    x.textAlign = "left"; x.fillStyle = "#1a120c"; x.font = "bold 15px Tahoma,Arial";
-    x.fillText(String(fee) + " ج", P, y);
-    y += 34;
-  }
-  x.strokeStyle = "#e2d5c4"; x.beginPath(); x.moveTo(P, y - 14); x.lineTo(W - P, y - 14); x.stroke();
-  x.textAlign = "right"; x.fillStyle = "#1a120c"; x.font = "bold 20px Tahoma,Arial";
-  x.fillText("الإجمالي", W - P, y + 8);
-  x.textAlign = "left"; x.fillStyle = "#f26a1b"; x.font = "bold 22px Tahoma,Arial";
-  x.fillText(String(sum + fee) + " ج", P, y + 8);
-  y += 52;
-  x.strokeStyle = "#e2d5c4"; x.beginPath(); x.moveTo(P, y); x.lineTo(W - P, y); x.stroke();
-  x.textAlign = "center"; x.fillStyle = "#1a120c"; x.font = "bold 14px Tahoma,Arial";
-  x.fillText("شكراً لزيارتكم SASCOFFE", W / 2, y + 32);
-  x.fillStyle = "#8a7767"; x.font = "12px Tahoma,Arial";
-  x.fillText("01002114412 · SASCOFFE .. PLAY MODE ON", W / 2, y + 54);
-  return c;
+function invMarkup(o){
+  var d=o.d||{}, it=d.items||[], fee=dFee(o), eta=dEta(o);
+  var sum=it.reduce(function(a,i){return a+(Number(i.p)||0)*(Number(i.q)||0)},0);
+  if(!it.length) sum=Number(o.total)||0;
+  var row=function(k,v){return '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:7px 0;border-bottom:1px solid #efe6db"><span style="color:#8a7767;font-size:14px;white-space:nowrap">'+esc(k)+'</span><b style="font-size:15px;text-align:left">'+esc(v)+'</b></div>'};
+  var kv=row("رقم الطلب","#"+o.number)+row("التاريخ",o.time||"")+row("العميل",o.name||"")+row("الموبايل",o.phone||"");
+  if(d.type) kv+=row("نوع الطلب", d.type=="delivery"?"توصيل":"استلام من الفرع");
+  if(d.type=="delivery"&&eta) kv+=row("مدة التوصيل", eta);
+  if(d.addr) kv+=row(d.type=="delivery"?"العنوان":"طاولة/ملاحظة", d.addr);
+  if(d.pay) kv+=row("الدفع", d.pay);
+  kv+=row("الحالة", o.label||"");
+  var rows=it.map(function(i){
+    var line=(Number(i.p)||0)*(Number(i.q)||0);
+    return '<tr><td style="padding:9px 4px;border-bottom:1px solid #f2ebe3;text-align:right;font-weight:bold;font-size:15px">'+esc(i.n)+(i.o?'<div style="font-weight:normal;font-size:12px;color:#8a7767;margin-top:2px">'+esc(i.o)+'</div>':'')+'</td>'+
+      '<td style="padding:9px 4px;border-bottom:1px solid #f2ebe3;text-align:center;font-size:14px">'+esc(i.q)+'</td>'+
+      '<td style="padding:9px 4px;border-bottom:1px solid #f2ebe3;text-align:center;font-size:14px">'+esc(i.p)+'</td>'+
+      '<td style="padding:9px 4px;border-bottom:1px solid #f2ebe3;text-align:left;font-weight:bold;font-size:15px">'+line+'</td></tr>';
+  }).join("");
+  var table = it.length
+    ? '<table style="width:100%;border-collapse:collapse;margin-top:14px"><tr><th style="text-align:right;font-size:13px;color:#6b5a4b;background:#f6efe7;padding:8px 4px">الصنف</th><th style="font-size:13px;color:#6b5a4b;background:#f6efe7;padding:8px 4px">الكمية</th><th style="font-size:13px;color:#6b5a4b;background:#f6efe7;padding:8px 4px">السعر</th><th style="text-align:left;font-size:13px;color:#6b5a4b;background:#f6efe7;padding:8px 4px">الإجمالي</th></tr>'+rows+'</table>'
+    : '<div style="color:#8a7767;font-size:14px;padding:14px 0">تفاصيل الأصناف غير متاحة</div>';
+  var feeRow = fee>0 ? '<div style="display:flex;justify-content:space-between;padding:7px 0"><span style="color:#8a7767;font-size:14px">التوصيل</span><b style="font-size:15px">'+fee+' ج</b></div>' : '';
+  return '<div style="width:760px;background:#fff;color:#1a120c;font-family:Tahoma,Arial,sans-serif" dir="rtl">'+
+    '<div style="background:#1a120c;padding:18px 26px;display:flex;align-items:center;justify-content:space-between">'+
+      '<div><div style="color:#f0a24a;font-size:28px;font-weight:bold;letter-spacing:1px">SASCOFFE</div><div style="color:#fdba74;font-size:12px;letter-spacing:2px;margin-top:2px">PLAY MODE ON</div></div>'+
+      '<div style="text-align:left"><div style="color:#fff;font-size:18px;font-weight:bold">فاتورة طلب</div><div style="color:#d9cdc1;font-size:13px;margin-top:2px">#'+esc(o.number)+'</div></div>'+
+    '</div>'+
+    '<div style="padding:16px 26px 22px">'+kv+table+
+      '<div style="margin-top:16px;display:flex;justify-content:space-between;padding:7px 0"><span style="color:#8a7767;font-size:14px">مجموع الأصناف</span><b style="font-size:15px">'+sum+' ج</b></div>'+feeRow+
+      '<div style="border-top:1px solid #e2d5c4;margin-top:8px;padding-top:10px;display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:20px">الإجمالي</b><b style="font-size:22px;color:#f26a1b">'+(sum+fee)+' ج</b></div>'+
+      '<div style="border-top:1px solid #e2d5c4;margin-top:16px;padding-top:12px;text-align:center"><div style="font-size:14px;font-weight:bold">شكراً لزيارتكم SASCOFFE</div><div style="font-size:12px;color:#8a7767;margin-top:4px">01002114412 · SASCOFFE .. PLAY MODE ON</div></div>'+
+    '</div></div>';
 }
 function invFile(o){
   return new Promise(function(res, rej){
     try {
-      var c = drawInvCanvas(o);
-      c.toBlob(function(b){
-        if (!b) return rej(new Error("no blob"));
-        res(new File([b], "SASCOFFE-" + o.number + ".png", { type: "image/png" }));
-      }, "image/png");
-    } catch (e) { rej(e); }
+      var host=document.createElement("div");
+      host.style.cssText="position:fixed;left:-10000px;top:0;width:760px;background:#fff";
+      host.innerHTML=invMarkup(o);
+      document.body.appendChild(host);
+      var W=760, H=Math.ceil(host.offsetHeight)||900;
+      var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'"><foreignObject x="0" y="0" width="'+W+'" height="'+H+'"><div xmlns="http://www.w3.org/1999/xhtml">'+host.innerHTML+'</div></foreignObject></svg>';
+      host.remove();
+      var img=new Image();
+      img.onload=function(){
+        try{
+          var c=document.createElement("canvas");
+          c.width=W*2; c.height=H*2;
+          var x=c.getContext("2d");
+          x.fillStyle="#ffffff"; x.fillRect(0,0,c.width,c.height);
+          x.scale(2,2); x.drawImage(img,0,0,W,H);
+          c.toBlob(function(b){
+            if(!b) return rej(new Error("no blob"));
+            res(new File([b],"SASCOFFE-"+o.number+".png",{type:"image/png"}));
+          },"image/png");
+        }catch(e){ rej(e); }
+      };
+      img.onerror=function(){ rej(new Error("svg load")); };
+      img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
+    } catch(e){ rej(e); }
   });
 }
 function sendInvImage(n){
