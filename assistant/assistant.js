@@ -321,6 +321,9 @@
       if (/(المنيو|منيو|القائمه)/.test(nq)) return { text: menuOverview(), chips: CAT_CHIPS.slice(0, 4) };
     }
     if (o.stage === "items") {
+      /* لو قال «توصيل» أو «استلام» وهو لسه بيضيف: نكمل التدفق بدل ما نرد معلومة */
+      if (/(توصيل|دليفري|دليفرى|delivery|لحد البيت)/.test(nq) && o.lines.length) { o.type = "delivery"; return askAddr(); }
+      if (/(استلام|في الفرع|هاجي|هاستلم|pickup|من الفرع|بنفسي)/.test(nq) && o.lines.length) { o.type = "pickup"; return askContact(); }
       if (STOP.test(nq)) { if (!o.lines.length) { S.order = null; return { text: "مفيش حاجة في الطلب لسه. تحب تشوف المنيو؟", chips: CAT_CHIPS.slice(0, 3) }; } return askType(); }
       if (/^(اضيف|هضيف|زود|عايز اضيف)/.test(nq)) return { text: "زود اللي تحبه، واكتبه بالكمية (مثال: 2 لاتيه)." };
       var parsed = parseOrderItems(text);
