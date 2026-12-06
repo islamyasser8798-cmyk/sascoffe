@@ -923,7 +923,10 @@
 
   /* -------------------------------- الشكل -------------------------------- */
   var CSS = ""
-    + ".sas-fab{position:fixed;z-index:9990;inset-inline-start:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 5.6rem);display:flex;align-items:center;gap:.45rem;cursor:pointer;border:0;background:none;padding:0}"
+    + ".sas-fab{position:fixed;z-index:9990;inset-inline-start:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 5.6rem);display:flex;align-items:center;gap:.45rem;padding:.6rem .85rem;border-radius:999px;border:1px solid rgba(201,162,39,.55);background:linear-gradient(135deg,#2a1a10,#150e09);color:#f7d488;font:800 .82rem/1 Tahoma,Arial,sans-serif;box-shadow:0 10px 26px rgba(0,0,0,.45);cursor:pointer}"
+    + ".sas-fab:hover{border-color:#f2c14e}"
+    + ".sas-fab svg{width:1.15rem;height:1.15rem}"
+    + ".sas-fab .sas-dot{position:absolute;top:-2px;inset-inline-end:-2px;width:.6rem;height:.6rem;border-radius:999px;background:#f26a1b;border:2px solid #150e09}"
     + ".sas-fab.o1{gap:.5rem;padding:.62rem .92rem;border-radius:999px;border:1px solid rgba(242,193,78,.34);background:rgba(18,12,8,.88);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#f3e2bd;font:600 .82rem/1 Tahoma,Arial,sans-serif;letter-spacing:.01em;box-shadow:0 8px 20px rgba(0,0,0,.38)}"
     + ".sas-fab.o1:hover{border-color:rgba(242,193,78,.55)}"
     + ".sas-fab.o1 svg{width:1rem;height:1rem;opacity:.8}"
@@ -983,14 +986,15 @@
     built = true;
     injectCSS();
     /* شكل زر المساعد — بدّل الرقم ده بس: 1 = حبة زجاج داكن + علامة كلام رفيعة، 2 = لوجو الكافيه + «كلّم ساس»، 3 = نص بس */
-    var FAB_OPTION = 1;
+    var FAB_OPTION = 0;
     var FAB_HTML = {
+      0: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9.6 9.6 0 0 1-2.9-.4L4 21l1.5-4.1A8.2 8.2 0 0 1 3 11.5 8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5Z"/></svg><span>اسأل ساس</span><i class="sas-dot"></i>',
       1: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11.6a7.9 7.9 0 0 1-8.4 7.9 9 9 0 0 1-2.6-.35L5 20.8l1.3-3.7a7.6 7.6 0 0 1-1.6-4.6 7.9 7.9 0 0 1 8.4-7.9 7.9 7.9 0 0 1 7.4 8Z"/></svg><span>اسأل ساس</span>',
       2: '<img class="sas-av" src="' + (KB.brand.site.replace(/[^/]*$/, "")) + 'logo-3d.jpg" alt="SASCOFFE"><span>كلّم ساس</span>',
       3: '<span>كلّم ساس</span>'
     };
     var fab = document.createElement("button");
-    fab.className = "sas-fab o" + FAB_OPTION; fab.type = "button";
+    fab.className = "sas-fab" + (FAB_OPTION ? " o" + FAB_OPTION : ""); fab.type = "button";
     fab.setAttribute("aria-label", "اسأل مساعد SASCOFFE");
     fab.innerHTML = FAB_HTML[FAB_OPTION] || FAB_HTML[1];
     document.body.appendChild(fab);
