@@ -726,6 +726,55 @@
     return s.replace(/\s+/g, " ").trim();
   }
 
+  /* حزمة الصوت: ردود جاهزة متسجلة بصوت نيون مصري (بدون سيرفر ولا حساب).
+     assistant/voice/pack.mp3 + manifest.json فيه توقيت كل رد.
+     لتغيير الصوت لاحقًا: تولّد الحزمة تاني بنفس الأسماء وتستبدل الملفين،
+     من غير أي تعديل في الكود. */
+  var PACK = (function () {
+    var url = (window.SAS_TTS && window.SAS_TTS.pack) || "assistant/voice/manifest.json";
+    var base = url.replace(/[^/]*$/, "");
+    var man = null, audio = null, stopAt = 0, started = false;
+    function hash(t) {
+      var h = 5381;
+      for (var i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) >>> 0;
+      return h.toString(16);
+    }
+    function load() {
+      if (started) return;
+      started = true;
+      try {
+        fetch(url, { cache: "force-cache" }).then(function (r) { return r.json(); })
+          .then(function (m) { if (m && m.clips) man = m; }).catch(function () {});
+      } catch (e) {}
+    }
+    function tick() {
+      if (audio && stopAt && audio.currentTime >= stopAt) { try { audio.pause(); } catch (e) {} }
+    }
+    return {
+      load: load,
+      get ready() { return !!man; },
+      play: function (text) {
+        load();
+        if (!man) return false;
+        var span = man.clips[hash(text)];
+        if (!span) return false;
+        try {
+          if (!audio) {
+            audio = new Audio(base + "pack.mp3");
+            audio.preload = "auto";
+            audio.addEventListener("timeupdate", tick);
+          }
+          stopAt = span[0] + span[1];
+          if (Math.abs(audio.currentTime - span[0]) > 0.15) audio.currentTime = span[0] + 0.02;
+          var pr = audio.play();
+          if (pr && pr.catch) pr.catch(function () {});
+          return true;
+        } catch (e) { return false; }
+      },
+      stop: function () { if (audio) { try { audio.pause(); } catch (e) {} } }
+    };
+  })();
+
   var VOICE = (function () {
     var synth = window.speechSynthesis || null;
     var pref = null, on = true;
@@ -772,6 +821,7 @@
         .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
         .replace(/[*_`#>]/g, "")
         .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, "")
+        .replace(/[\uFE0F\u200b\u200e\u200f]/g, "")
         .replace(/\s+/g, " ")
         .trim();
     }
@@ -803,6 +853,7 @@
             return true;
           } catch (e) {}
         }
+        if (PACK.play(clean_)) return true;
         if (!synth) return false;
         var v = pref || pickVoice();
         if (!v) return false;
@@ -814,9 +865,11 @@
           return true;
         } catch (e) { return false; }
       },
-      stop: function () { if (synth) synth.cancel(); }
+      stop: function () { if (synth) synth.cancel(); PACK.stop(); }
     };
   })();
+
+  try { PACK.load(); } catch (e) {}
 
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 
