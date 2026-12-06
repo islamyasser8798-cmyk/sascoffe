@@ -727,53 +727,88 @@
   }
 
   /* حزمة الصوت: ردود جاهزة متسجلة بصوت نيون مصري (بدون سيرفر ولا حساب).
-     assistant/voice/pack.mp3 + manifest.json فيه توقيت كل رد.
+     assistant/voice/q0..q19.mp3 + manifest.json فيه توقيت كل رد جوه الجزء بتاعه.
      لتغيير الصوت لاحقًا: تولّد الحزمة تاني بنفس الأسماء وتستبدل الملفين،
      من غير أي تعديل في الكود. */
   var PACK = (function () {
     var url = (window.SAS_TTS && window.SAS_TTS.pack) || "assistant/voice/manifest.json";
     var base = url.replace(/[^/]*$/, "");
-    var man = null, audio = null, stopAt = 0, started = false;
+    var man = null, started = false, cur = null, curIdx = -1, stopAt = 0;
+    var cache = {};
     function hash(t) {
       var h = 5381;
       for (var i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) >>> 0;
       return h.toString(16);
+    }
+    function srcOf(i) {
+      var p = man && man.parts && man.parts[i];
+      var f = (p && p.file) ? String(p.file).replace(/^\//, "") : (base + "q" + i + ".mp3");
+      return f;
+    }
+    function tick() {
+      if (cur && stopAt && cur.currentTime >= stopAt) { try { cur.pause(); } catch (e) {} }
+    }
+    function get(i) {
+      if (cache[i]) return cache[i];
+      var a = new Audio(srcOf(i));
+      a.preload = "auto";
+      try { a.setAttribute("playsinline", ""); } catch (e) {}
+      a.addEventListener("timeupdate", tick);
+      cache[i] = a;
+      return a;
+    }
+    function preload(i) {
+      if (!man || !man.parts || !man.parts[i]) return;
+      try { var a = get(i); if (a.readyState < 1) a.load(); } catch (e) {}
+    }
+    function trim(keep) {
+      for (var k in cache) {
+        if (+k === keep) continue;
+        try { cache[k].pause(); } catch (e) {}
+        delete cache[k];
+      }
     }
     function load() {
       if (started) return;
       started = true;
       try {
         fetch(url, { cache: "force-cache" }).then(function (r) { return r.json(); })
-          .then(function (m) { if (m && m.clips) man = m; }).catch(function () {});
+          .then(function (m) { if (m && m.clips && m.parts) { man = m; preload(0); } })
+          .catch(function () {});
       } catch (e) {}
-    }
-    function tick() {
-      if (audio && stopAt && audio.currentTime >= stopAt) { try { audio.pause(); } catch (e) {} }
     }
     return {
       load: load,
       get ready() { return !!man; },
-      play: function (text) {
+      play: function (text, onFail) {
         load();
         if (!man) return false;
         var span = man.clips[hash(text)];
         if (!span) return false;
+        var i = span[0] | 0, st = +span[1] || 0, dur = +span[2] || 0;
         try {
-          if (!audio) {
-            var src = (man && man.file) ? String(man.file).replace(/^\//, "") : (base + "pack.mp3");
-            audio = new Audio(src);
-            audio.preload = "auto";
-            audio.addEventListener("timeupdate", tick);
+          if (cur && curIdx !== i) { try { cur.pause(); } catch (e) {} }
+          cur = get(i); curIdx = i;
+          stopAt = st + dur;
+          var go = function () {
+            try { cur.currentTime = st + 0.02; } catch (e) {}
+            try { var pr = cur.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
+          };
+          if (cur.readyState >= 1) go();
+          else {
+            cur.addEventListener("loadedmetadata", go, { once: true });
+            try { cur.load(); } catch (e) {}
           }
-          stopAt = span[0] + span[1];
-          if (Math.abs(audio.currentTime - span[0]) > 0.15) audio.currentTime = span[0] + 0.02;
-          var pr = audio.play();
-          if (pr && pr.catch) pr.catch(function () {});
+          if (onFail) {
+            cur.addEventListener("error", function () { try { onFail(); } catch (e) {} }, { once: true });
+          }
+          preload(i + 1);
+          trim(i);
           return true;
         } catch (e) { return false; }
       },
-      stop: function () { if (audio) { try { audio.pause(); } catch (e) {} } },
-      playing: function () { return !!(audio && !audio.paused && audio.currentTime > 0 && audio.readyState >= 2); }
+      stop: function () { if (cur) { try { cur.pause(); } catch (e) {} } },
+      playing: function () { return !!(cur && !cur.paused && cur.currentTime > 0 && cur.readyState >= 2); }
     };
   })();
 
@@ -867,9 +902,8 @@
             return true;
           } catch (e) { return false; }
         };
-        if (PACK.play(clean_)) {
-          /* لو الحزمة مش بتحمّل (ملف ناقص/شبكة) نرجع لصوت الجهاز بدل ما يبقى ساكت */
-          setTimeout(function () { if (!PACK.playing()) device(); }, 900);
+        if (PACK.play(clean_, function () { device(); })) {
+          /* لو ملف الجزء ناقص أو الشبكة وقعت، صوت الجهاز يشتغل بدل ما يبقى ساكت */
           return true;
         }
         return device();
@@ -884,10 +918,15 @@
 
   /* -------------------------------- الشكل -------------------------------- */
   var CSS = ""
-    + ".sas-fab{position:fixed;z-index:9990;inset-inline-start:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 5.6rem);display:flex;align-items:center;gap:.45rem;padding:.6rem .85rem;border-radius:999px;border:1px solid rgba(201,162,39,.55);background:linear-gradient(135deg,#2a1a10,#150e09);color:#f7d488;font:800 .82rem/1 Tahoma,Arial,sans-serif;box-shadow:0 10px 26px rgba(0,0,0,.45);cursor:pointer}"
-    + ".sas-fab:hover{border-color:#f2c14e}"
-    + ".sas-fab svg{width:1.15rem;height:1.15rem}"
-    + ".sas-fab .sas-dot{position:absolute;top:-2px;inset-inline-end:-2px;width:.6rem;height:.6rem;border-radius:999px;background:#f26a1b;border:2px solid #150e09}"
+    + ".sas-fab{position:fixed;z-index:9990;inset-inline-start:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 5.6rem);display:flex;align-items:center;gap:.45rem;cursor:pointer;border:0;background:none;padding:0}"
+    + ".sas-fab.o1{gap:.5rem;padding:.62rem .92rem;border-radius:999px;border:1px solid rgba(242,193,78,.34);background:rgba(18,12,8,.88);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#f3e2bd;font:600 .82rem/1 Tahoma,Arial,sans-serif;letter-spacing:.01em;box-shadow:0 8px 20px rgba(0,0,0,.38)}"
+    + ".sas-fab.o1:hover{border-color:rgba(242,193,78,.55)}"
+    + ".sas-fab.o1 svg{width:1rem;height:1rem;opacity:.8}"
+    + ".sas-fab.o2{gap:.55rem;padding-block:.32rem;padding-inline-start:.32rem;padding-inline-end:.85rem;border-radius:999px;border:1px solid rgba(242,193,78,.26);background:rgba(18,12,8,.9);color:#f6e7c6;font:600 .8rem/1 Tahoma,Arial,sans-serif;box-shadow:0 8px 20px rgba(0,0,0,.4)}"
+    + ".sas-fab.o2 .sas-av{width:2.05rem;height:2.05rem;border-radius:999px;object-fit:cover;border:1px solid rgba(242,193,78,.55);display:block}"
+    + ".sas-fab.o3{padding:.55rem .8rem;border-radius:999px;background:radial-gradient(120% 140% at 50% 50%,rgba(12,8,5,.92),rgba(12,8,5,0) 78%);color:#f2c14e;font:600 .9rem/1.1 Tahoma,Arial,sans-serif;letter-spacing:.02em}"
+    + ".sas-fab.o3 span{border-bottom:1px solid rgba(242,193,78,.55);padding-bottom:.22rem}"
+    + ".sas-scrim{position:fixed;inset:0;z-index:9989;background:rgba(8,5,3,.62);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}"
     + ".sas-wrap{position:fixed;z-index:9991;inset-inline-start:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 1rem);width:min(390px,calc(100vw - 24px));height:min(640px,calc(100vh - 7rem));display:none;flex-direction:column;border-radius:1.1rem;overflow:hidden;background:#150e09;border:1px solid rgba(201,162,39,.45);box-shadow:0 24px 60px rgba(0,0,0,.6);font-family:Tahoma,Arial,sans-serif;direction:rtl}"
     + ".sas-wrap.open{display:flex}"
     + ".sas-head{display:flex;align-items:center;gap:.55rem;padding:.6rem .7rem;background:linear-gradient(135deg,#221510,#150e09);border-bottom:1px solid rgba(201,162,39,.3)}"
@@ -938,10 +977,17 @@
     if (built) return;
     built = true;
     injectCSS();
+    /* شكل زر المساعد — بدّل الرقم ده بس: 1 = حبة زجاج داكن + علامة كلام رفيعة، 2 = لوجو الكافيه + «كلّم ساس»، 3 = نص بس */
+    var FAB_OPTION = 1;
+    var FAB_HTML = {
+      1: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11.6a7.9 7.9 0 0 1-8.4 7.9 9 9 0 0 1-2.6-.35L5 20.8l1.3-3.7a7.6 7.6 0 0 1-1.6-4.6 7.9 7.9 0 0 1 8.4-7.9 7.9 7.9 0 0 1 7.4 8Z"/></svg><span>اسأل ساس</span>',
+      2: '<img class="sas-av" src="' + (KB.brand.site.replace(/[^/]*$/, "")) + 'logo-3d.jpg" alt="SASCOFFE"><span>كلّم ساس</span>',
+      3: '<span>كلّم ساس</span>'
+    };
     var fab = document.createElement("button");
-    fab.className = "sas-fab"; fab.type = "button";
+    fab.className = "sas-fab o" + FAB_OPTION; fab.type = "button";
     fab.setAttribute("aria-label", "اسأل مساعد SASCOFFE");
-    fab.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9.6 9.6 0 0 1-2.9-.4L4 21l1.5-4.1A8.2 8.2 0 0 1 3 11.5 8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5Z"/></svg><span>اسأل ساس</span><i class="sas-dot"></i>';
+    fab.innerHTML = FAB_HTML[FAB_OPTION] || FAB_HTML[1];
     document.body.appendChild(fab);
 
     var wrap = document.createElement("div");
@@ -951,7 +997,7 @@
     wrap.innerHTML =
       '<div class="sas-head">' +
         '<img src="' + (KB.brand.site.replace(/[^/]*$/, "")) + 'logo-3d.jpg" alt="SASCOFFE">' +
-        '<div class="sas-t"><b>ساس · مساعد SASCOFFE</b><small>بيرد من منيو الموقع نفسه ☕</small></div>' +
+        '<div class="sas-t"><b>ساس</b><small>مساعد ساس كوفي · بيرد من منيو الموقع</small></div>' +
         '<button class="sas-ico sas-vbtn" type="button" title="تشغيل/قفل الصوت" aria-label="تشغيل أو قفل الصوت">🔊</button>' +
         '<button class="sas-ico sas-gbtn" type="button" title="تبديل الصوت: رجالي / ست" aria-label="تبديل نوع الصوت">👨</button>' +
         '<button class="sas-ico sas-close" type="button" title="إغلاق" aria-label="إغلاق">✕</button>' +
@@ -1138,6 +1184,12 @@
   function open() {
     build();
     el.wrap.classList.add("open");
+    if (!document.getElementById("sas-scrim")) {
+      var sc = document.createElement("div");
+      sc.id = "sas-scrim"; sc.className = "sas-scrim";
+      sc.addEventListener("click", function () { close(); });
+      document.body.appendChild(sc);
+    }
     el.fab.style.display = "none";
     if (!greeted) {
       greeted = true;
@@ -1155,6 +1207,8 @@
   }
   function close() {
     if (el.wrap) el.wrap.classList.remove("open");
+    var sc2 = document.getElementById("sas-scrim");
+    if (sc2) sc2.remove();
     if (el.fab) el.fab.style.display = "";
     VOICE.stop();
   }
