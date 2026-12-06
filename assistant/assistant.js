@@ -760,7 +760,8 @@
         if (!span) return false;
         try {
           if (!audio) {
-            audio = new Audio(base + "pack.mp3");
+            var src = (man && man.file) ? String(man.file).replace(/^\//, "") : (base + "pack.mp3");
+            audio = new Audio(src);
             audio.preload = "auto";
             audio.addEventListener("timeupdate", tick);
           }
@@ -771,7 +772,8 @@
           return true;
         } catch (e) { return false; }
       },
-      stop: function () { if (audio) { try { audio.pause(); } catch (e) {} } }
+      stop: function () { if (audio) { try { audio.pause(); } catch (e) {} } },
+      playing: function () { return !!(audio && !audio.paused && audio.currentTime > 0 && audio.readyState >= 2); }
     };
   })();
 
@@ -853,17 +855,24 @@
             return true;
           } catch (e) {}
         }
-        if (PACK.play(clean_)) return true;
-        if (!synth) return false;
-        var v = pref || pickVoice();
-        if (!v) return false;
-        try {
-          synth.cancel();
-          var u = new SpeechSynthesisUtterance(clean_);
-          u.voice = v; u.lang = v.lang || "ar-EG"; u.rate = 0.97; u.pitch = 1;
-          synth.speak(u);
+        var device = function () {
+          if (!synth) return false;
+          var v = pref || pickVoice();
+          if (!v) return false;
+          try {
+            synth.cancel();
+            var u = new SpeechSynthesisUtterance(clean_);
+            u.voice = v; u.lang = v.lang || "ar-EG"; u.rate = 0.97; u.pitch = 1;
+            synth.speak(u);
+            return true;
+          } catch (e) { return false; }
+        };
+        if (PACK.play(clean_)) {
+          /* لو الحزمة مش بتحمّل (ملف ناقص/شبكة) نرجع لصوت الجهاز بدل ما يبقى ساكت */
+          setTimeout(function () { if (!PACK.playing()) device(); }, 900);
           return true;
-        } catch (e) { return false; }
+        }
+        return device();
       },
       stop: function () { if (synth) synth.cancel(); PACK.stop(); }
     };
