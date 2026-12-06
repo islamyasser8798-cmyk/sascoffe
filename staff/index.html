@@ -239,12 +239,14 @@ function doConfirm(){
 
 
 /* ---------- invoice image + native share (staff sends the final receipt as a picture) ---------- */
+function arNum(x){return String(x).replace(/[0-9]/g,function(d){return "٠١٢٣٤٥٦٧٨٩"[d]})}
 function invMarkup(o,logo){
   var d=o.d||{}, it=d.items||[], fee=dFee(o), eta=dEta(o);
   var sum=it.reduce(function(a,i){return a+(Number(i.p)||0)*(Number(i.q)||0)},0);
   if(!it.length) sum=Number(o.total)||0;
   var row=function(k,v){return '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:7px 0;border-bottom:1px solid #efe6db"><span style="color:#8a7767;font-size:14px;white-space:nowrap">'+esc(k)+'</span><b style="font-size:15px;text-align:left">'+esc(v)+'</b></div>'};
-  var kv=row("رقم الطلب","#"+o.number)+row("التاريخ",arWhen(o))+row("العميل",o.name||"")+row("الموبايل",o.phone||"");
+  var rowRaw=function(k,html){return '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:7px 0;border-bottom:1px solid #efe6db"><span style="color:#8a7767;font-size:14px;white-space:nowrap">'+esc(k)+'</span><b style="font-size:15px;text-align:left">'+html+'</b></div>'};
+  var kv=rowRaw("رقم الطلب",'<span dir="ltr" style="unicode-bidi:isolate">#'+esc(o.number)+'</span>')+row("التاريخ",arWhen(o))+row("العميل",o.name||"")+row("الموبايل",o.phone||"");
   if(d.type) kv+=row("نوع الطلب", d.type=="delivery"?"توصيل":"استلام من الفرع");
   if(d.type=="delivery"&&eta) kv+=row("مدة التوصيل", eta);
   if(d.addr) kv+=row(d.type=="delivery"?"العنوان":"طاولة/ملاحظة", d.addr);
@@ -253,22 +255,22 @@ function invMarkup(o,logo){
   var rows=it.map(function(i){
     var line=(Number(i.p)||0)*(Number(i.q)||0);
     return '<tr><td style="padding:9px 4px;border-bottom:1px solid #f2ebe3;text-align:right;font-weight:bold;font-size:15px">'+esc(i.n)+(i.o?'<div style="font-weight:normal;font-size:12px;color:#8a7767;margin-top:2px">'+esc(i.o)+'</div>':'')+'</td>'+
-      '<td style="padding:9px 4px;border-bottom:1px solid #f2ebe3;text-align:center;font-size:14px">'+esc(i.q)+'</td>'+
-      '<td style="padding:9px 4px;border-bottom:1px solid #f2ebe3;text-align:center;font-size:14px">'+esc(i.p)+'</td>'+
-      '<td style="padding:9px 4px;border-bottom:1px solid #f2ebe3;text-align:left;font-weight:bold;font-size:15px">'+line+'</td></tr>';
+      '<td style="padding:9px 4px;border-bottom:1px solid #f2ebe3;text-align:center;font-size:14px">'+esc(arNum(i.q))+'</td>'+
+      '<td style="padding:9px 4px;border-bottom:1px solid #f2ebe3;text-align:center;font-size:14px">'+esc(arNum(i.p))+'</td>'+
+      '<td style="padding:9px 4px;border-bottom:1px solid #f2ebe3;text-align:left;font-weight:bold;font-size:15px">'+arNum(line)+'</td></tr>';
   }).join("");
   var table = it.length
     ? '<table style="width:100%;border-collapse:collapse;margin-top:14px"><tr><th style="text-align:right;font-size:13px;color:#6b5a4b;background:#f6efe7;padding:8px 4px">الصنف</th><th style="font-size:13px;color:#6b5a4b;background:#f6efe7;padding:8px 4px">الكمية</th><th style="font-size:13px;color:#6b5a4b;background:#f6efe7;padding:8px 4px">السعر</th><th style="text-align:left;font-size:13px;color:#6b5a4b;background:#f6efe7;padding:8px 4px">الإجمالي</th></tr>'+rows+'</table>'
     : '<div style="color:#8a7767;font-size:14px;padding:14px 0">تفاصيل الأصناف غير متاحة</div>';
-  var feeRow = fee>0 ? '<div style="display:flex;justify-content:space-between;padding:7px 0"><span style="color:#8a7767;font-size:14px">التوصيل</span><b style="font-size:15px">'+fee+' ج</b></div>' : '';
+  var feeRow = fee>0 ? '<div style="display:flex;justify-content:space-between;padding:7px 0"><span style="color:#8a7767;font-size:14px">التوصيل</span><b style="font-size:15px">'+arNum(fee)+' ج</b></div>' : '';
   return '<div style="width:760px;background:#fff;color:#1a120c;font-family:Tahoma,Arial,sans-serif" dir="rtl">'+
     '<div style="background:#000;padding:16px 26px;display:flex;align-items:center;justify-content:space-between">'+
       '<div>'+(logo?'<img src="'+logo+'" width="130" style="width:130px;height:auto;display:block" alt="SASCOFFE">':'<div style="color:#f0a24a;font-size:28px;font-weight:bold;letter-spacing:1px">SASCOFFE</div><div style="color:#fdba74;font-size:12px;letter-spacing:2px;margin-top:2px">PLAY MODE ON</div>')+'</div>'+
-      '<div style="text-align:left"><div style="color:#fff;font-size:18px;font-weight:bold">فاتورة طلب</div><div style="color:#d9cdc1;font-size:13px;margin-top:2px">#'+esc(o.number)+'</div></div>'+
+      '<div style="text-align:left"><div style="color:#fff;font-size:18px;font-weight:bold">فاتورة طلب</div><div style="color:#d9cdc1;font-size:13px;margin-top:2px"><span dir="ltr" style="unicode-bidi:isolate">#'+esc(o.number)+'</span></div></div>'+
     '</div>'+
     '<div style="padding:16px 26px 22px">'+kv+table+
-      '<div style="margin-top:16px;display:flex;justify-content:space-between;padding:7px 0"><span style="color:#8a7767;font-size:14px">مجموع الأصناف</span><b style="font-size:15px">'+sum+' ج</b></div>'+feeRow+
-      '<div style="border-top:1px solid #e2d5c4;margin-top:8px;padding-top:10px;display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:20px">الإجمالي</b><b style="font-size:22px;color:#f26a1b">'+(sum+fee)+' ج</b></div>'+
+      '<div style="margin-top:16px;display:flex;justify-content:space-between;padding:7px 0"><span style="color:#8a7767;font-size:14px">مجموع الأصناف</span><b style="font-size:15px">'+arNum(sum)+' ج</b></div>'+feeRow+
+      '<div style="border-top:1px solid #e2d5c4;margin-top:8px;padding-top:10px;display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:20px">الإجمالي</b><b style="font-size:22px;color:#f26a1b">'+arNum(sum+fee)+' ج</b></div>'+
       '<div style="border-top:1px solid #e2d5c4;margin-top:16px;padding-top:12px;text-align:center"><div style="font-size:14px;font-weight:bold">شكراً لزيارتكم SASCOFFE</div><div style="font-size:12px;color:#8a7767;margin-top:4px">01002114412 · SASCOFFE .. PLAY MODE ON</div></div>'+
     '</div></div>';
 }
