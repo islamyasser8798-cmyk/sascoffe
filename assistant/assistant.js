@@ -710,6 +710,16 @@
      لو الجهاز مفيهوش صوت عربي → المساعد يرد نص بس ويقول للمستخدم.
      لو حبيت صوت أعلى جودة بعدين: حط endpoint في window.SAS_TTS قبل تحميل
      الملف، والمساعد هيبعت النص هناك ويشغل الـ audio الراجع. */
+  /* قاعدة الخصوصية: أي صوت بيروح لخدمة خارجية بياخد نص عام بس.
+     ممنوع يتسرب اسم، رقم موبايل، عنوان، رقم طلب، أو ملاحظات طلب.
+     صوت الجهاز محلي، فمفيش أي خروج للشبكة هناك. */
+  function piiFree(t) {
+    var s = String(t || "");
+    if (/(الاسم\s*:|الموبايل\s*:|العنوان\s*:|رقم الطلب|فاتورتك|راجع طلبك|طلبك جاهز|SAS-\d|wa\.me)/.test(s)) return "";
+    s = s.replace(/\d{5,}/g, " ");
+    return s.replace(/\s+/g, " ").trim();
+  }
+
   var VOICE = (function () {
     var synth = window.speechSynthesis || null;
     var pref = null, on = true;
@@ -775,10 +785,12 @@
         var clean_ = clean(text);
         if (!clean_) return false;
         if (window.SAS_TTS && window.SAS_TTS.endpoint) {
+          var up = piiFree(clean_);
+          if (!up) up = "تمام، راجع التفاصيل على الشاشة.";
           try {
             fetch(window.SAS_TTS.endpoint, {
               method: "POST", headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ text: clean_, voice: window.SAS_TTS.voice || NAMES[who] })
+              body: JSON.stringify({ text: up, voice: window.SAS_TTS.voice || NAMES[who] })
             }).then(function (r) { return r.blob(); }).then(function (b) {
               var a = new Audio(URL.createObjectURL(b)); a.play().catch(function () {});
             }).catch(function () {});
