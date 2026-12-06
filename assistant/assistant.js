@@ -506,6 +506,14 @@
     var ir = infoReply(nq, text);
     if (ir) return ir;
 
+    /* الساقع قبل قائمة الأقسام: «عندكم ايه ساقع؟» */
+    if (/(ساقع|ساقعه|بارد|بارده|مثلج|مثلجه|ايس|cold)/.test(nq) && !/(المنيو|منيو|القائمه|menu)/.test(nq)) {
+      return {
+        text: "الساقع عندنا ٣ أقسام ❄️\n\n" + catList("مشروبات مثلجة") + "\n\n" + catList("عصائر") + "\n\n" + catList("موهيتو"),
+        chips: [{ t: "عايز أطلب", send: "عايز أطلب" }]
+      };
+    }
+
     /* المنيو والأسعار */
     if (/(المنيو|منيو|القائمه|menu|عندكم ايه|عندكو ايه|ايه عندكم|في ايه|الاكل|المشروبات)/.test(nq)) return R.menu();
 
@@ -697,14 +705,29 @@
   var VOICE = (function () {
     var synth = window.speechSynthesis || null;
     var pref = null, on = true;
+    var NAMES = { m: "ar-EG-ShakirNeural", f: "ar-EG-SalmaNeural" };
+    var LABEL = { m: "صوت رجالي", f: "صوت ست" };
+    var who = "m";
     try { on = localStorage.getItem("sas_assistant_voice") !== "off"; } catch (e) {}
+    try { who = localStorage.getItem("sas_voice_who") === "f" ? "f" : "m"; } catch (e) {}
+    function setWho(v) {
+      who = v === "f" ? "f" : "m";
+      try { localStorage.setItem("sas_voice_who", who); } catch (e) {}
+      pref = pickVoice();
+      if (window.SAS_TTS) window.SAS_TTS.voice = NAMES[who];
+    }
     function pickVoice() {
       if (!synth) return null;
       var vs = synth.getVoices() || [];
       var ar = vs.filter(function (v) { return /^ar/i.test(v.lang); });
       if (!ar.length) return null;
+      var maleRe = /shakir|naayf|maged|hamed|ali|omar/i, femRe = /salma|hoda|zariyah|amany|laila/i;
       var rank = function (v) {
         var s = 0;
+        if (who === "m" && maleRe.test(v.name)) s += 30;
+        if (who === "f" && femRe.test(v.name)) s += 30;
+        if (who === "m" && femRe.test(v.name)) s -= 10;
+        if (who === "f" && maleRe.test(v.name)) s -= 10;
         if (/^ar[-_]EG/i.test(v.lang)) s += 50;
         if (/salma|shakir|hoda|naayf|maged/i.test(v.name)) s += 20;
         if (/google/i.test(v.name)) s += 12;
@@ -715,6 +738,7 @@
       ar.sort(function (a, b) { return rank(b) - rank(a); });
       return ar[0];
     }
+    if (window.SAS_TTS && !window.SAS_TTS.voice) window.SAS_TTS.voice = NAMES[who];
     if (synth) {
       pref = pickVoice();
       try { synth.addEventListener("voiceschanged", function () { pref = pickVoice(); }); } catch (e) {}
@@ -730,6 +754,9 @@
     return {
       get available() { return !!(synth && (pref || pickVoice())); },
       get enabled() { return on; },
+      get who() { return who; },
+      get label() { return LABEL[who]; },
+      toggleWho: function () { setWho(who === "m" ? "f" : "m"); return who; },
       set enabled(v) {
         on = !!v;
         try { localStorage.setItem("sas_assistant_voice", on ? "on" : "off"); } catch (e) {}
@@ -743,7 +770,7 @@
           try {
             fetch(window.SAS_TTS.endpoint, {
               method: "POST", headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ text: clean_, voice: window.SAS_TTS.voice || "ar-EG-SalmaNeural" })
+              body: JSON.stringify({ text: clean_, voice: window.SAS_TTS.voice || NAMES[who] })
             }).then(function (r) { return r.blob(); }).then(function (b) {
               var a = new Audio(URL.createObjectURL(b)); a.play().catch(function () {});
             }).catch(function () {});
@@ -838,6 +865,7 @@
         '<img src="' + (KB.brand.site.replace(/[^/]*$/, "")) + 'logo-3d.jpg" alt="SASCOFFE">' +
         '<div class="sas-t"><b>ساس · مساعد SASCOFFE</b><small>بيرد من منيو الموقع نفسه ☕</small></div>' +
         '<button class="sas-ico sas-vbtn" type="button" title="تشغيل/قفل الصوت" aria-label="تشغيل أو قفل الصوت">🔊</button>' +
+        '<button class="sas-ico sas-gbtn" type="button" title="تبديل الصوت: رجالي / ست" aria-label="تبديل نوع الصوت">👨</button>' +
         '<button class="sas-ico sas-close" type="button" title="إغلاق" aria-label="إغلاق">✕</button>' +
       '</div>' +
       '<div class="sas-body" id="sas-body" aria-live="polite"></div>' +
@@ -854,6 +882,16 @@
     el.input = wrap.querySelector("#sas-in");
     el.mic = wrap.querySelector("#sas-mic");
     el.vbtn = wrap.querySelector(".sas-vbtn");
+    el.gbtn = wrap.querySelector(".sas-gbtn");
+    if (el.gbtn) {
+      el.gbtn.textContent = VOICE.who === "m" ? "👨" : "👩";
+      el.gbtn.addEventListener("click", function () {
+        var w = VOICE.toggleWho();
+        el.gbtn.textContent = w === "m" ? "👨" : "👩";
+        el.gbtn.title = VOICE.label;
+        VOICE.say(w === "m" ? "الصوت بقى رجالي" : "الصوت بقى صوت ست");
+      });
+    }
     el.close = wrap.querySelector(".sas-close");
     el.vbtn.classList.toggle("on", VOICE.enabled);
     el.vbtn.textContent = VOICE.enabled ? "🔊" : "🔇";
