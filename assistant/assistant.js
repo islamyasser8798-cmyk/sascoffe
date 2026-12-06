@@ -315,6 +315,11 @@
       S.order = null;
       return { text: "خلاص، لغيت الطلب. لو حبيت تبدأ من جديد أنا موجود ☕" };
     }
+    /* اختيار توصيل/استلام أثناء مرحلة الإضافة: نكمل التدفق قبل أي رد معلوماتي */
+    if (o.stage === "items" && o.lines.length) {
+      if (/(توصيل|دليفري|دليفرى|delivery|لحد البيت)/.test(nq)) { o.type = "delivery"; return askAddr(); }
+      if (/(استلام|في الفرع|هاجي|هاستلم|pickup|من الفرع|بنفسي)/.test(nq)) { o.type = "pickup"; return askContact(); }
+    }
     if (o.stage !== "type") {
       var ir2 = infoReply(nq, text);
       if (ir2) { ir2.text = ir2.text + "\n\n(طلبك محفوظ 👍 كمل لما تحب)"; return ir2; }
