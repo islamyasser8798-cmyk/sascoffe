@@ -742,8 +742,9 @@
     }
     function srcOf(i) {
       var p = man && man.parts && man.parts[i];
-      var f = (p && p.file) ? String(p.file).replace(/^\//, "") : (base + "q" + i + ".mp3");
-      return f;
+      if (p && p.file) return String(p.file).replace(/^\//, "");
+      if (man && man.file) return String(man.file).replace(/^\//, "");
+      return base + "q" + i + ".mp3";
     }
     function tick() {
       if (cur && stopAt && cur.currentTime >= stopAt) { try { cur.pause(); } catch (e) {} }
@@ -758,7 +759,8 @@
       return a;
     }
     function preload(i) {
-      if (!man || !man.parts || !man.parts[i]) return;
+      if (!man) return;
+      if (man.parts && !man.parts[i]) return;
       try { var a = get(i); if (a.readyState < 1) a.load(); } catch (e) {}
     }
     function trim(keep) {
@@ -773,7 +775,7 @@
       started = true;
       try {
         fetch(url, { cache: "force-cache" }).then(function (r) { return r.json(); })
-          .then(function (m) { if (m && m.clips && m.parts) { man = m; preload(0); } })
+          .then(function (m) { if (m && m.clips) { man = m; preload(0); } })
           .catch(function () {});
       } catch (e) {}
     }
@@ -785,7 +787,10 @@
         if (!man) return false;
         var span = man.clips[hash(text)];
         if (!span) return false;
-        var i = span[0] | 0, st = +span[1] || 0, dur = +span[2] || 0;
+        /* الحزمة ممكن تكون ملف واحد [بداية, مدة] أو أجزاء [رقم الجزء, بداية, مدة] */
+        var i = 0, st = 0, dur = 0;
+        if (span.length >= 3) { i = span[0] | 0; st = +span[1] || 0; dur = +span[2] || 0; }
+        else { st = +span[0] || 0; dur = +span[1] || 0; }
         try {
           if (cur && curIdx !== i) { try { cur.pause(); } catch (e) {} }
           cur = get(i); curIdx = i;
