@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#100c09">
+<title>منيو SASCOFFE — معاينة حركة الكروت</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#100c09; --bg2:#1a120c; --paper:#211811; --line:#4a3729;
+    --orange:#f26a1b; --orange2:#c2410c; --ink:#f5eee7; --muted:#c9b4a1; --dim:#8a7767;
+    --radius:26px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:'Cairo',system-ui,sans-serif;
+    background:
+      radial-gradient(1200px 600px at 50% -10%,rgba(242,106,27,.13),transparent 60%),
+      var(--bg);
+    color:var(--ink); color-scheme:dark;
+    min-height:100dvh;
+  }
+  .pv-wrap{max-width:480px;margin:0 auto;padding-bottom:96px;min-height:100dvh;position:relative}
+
+  /* preview ribbon */
+  .pv-note{
+    display:flex;align-items:center;justify-content:center;gap:.4rem;
+    background:#2a1a10;border-bottom:1px solid var(--line);
+    color:#f0c9a5;font-size:.66rem;font-weight:700;padding:.34rem .6rem;
+    position:sticky;top:0;z-index:40;
+  }
+  .pv-note b{color:var(--orange)}
+
+  /* header */
+  .hdr{position:sticky;top:0;z-index:30;background:rgba(16,12,9,.92);backdrop-filter:blur(12px);border-bottom:1px solid rgba(74,55,41,.7)}
+  .hdr-row{display:flex;align-items:center;gap:.6rem;padding:.5rem .7rem .35rem}
+  .logo{height:34px;width:auto;border-radius:8px;mix-blend-mode:lighten;flex:none}
+  .hdr-titles{display:flex;flex-direction:column;line-height:1.05;min-width:0;flex:1}
+  .hdr-titles b{font-size:.95rem;font-weight:800}
+  .hdr-titles span{font-size:.58rem;color:var(--dim);font-weight:700;letter-spacing:.08em}
+  .cart-pill{
+    display:flex;align-items:center;gap:.35rem;flex:none;
+    border:1px solid var(--line);background:var(--paper);color:var(--ink);
+    border-radius:999px;padding:.4rem .7rem .4rem .55rem;font-family:inherit;
+    font-size:.72rem;font-weight:800;cursor:pointer;
+    transition:transform .25s cubic-bezier(.16,1,.3,1),border-color .2s ease;
+  }
+  .cart-pill svg{width:1.05rem;height:1.05rem;stroke:var(--orange)}
+  .cart-pill.bump{transform:scale(1.09);border-color:var(--orange)}
+
+  .chips{display:flex;gap:.4rem;overflow-x:auto;padding:.15rem .7rem .55rem;scrollbar-width:none;scroll-behavior:smooth}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{
+    flex:0 0 auto;border:1px solid var(--line);background:var(--paper);color:#e8dccf;
+    border-radius:999px;padding:.42rem .8rem;font-family:inherit;font-size:.74rem;font-weight:800;
+    cursor:pointer;transition:background .22s ease,color .22s ease,border-color .22s ease,transform .18s ease;
+    white-space:nowrap;
+  }
+  .chip:active{transform:scale(.95)}
+  .chip[aria-pressed="true"]{background:linear-gradient(135deg,var(--orange),var(--orange2));border-color:var(--orange);color:#fff;box-shadow:0 6px 16px rgba(242,106,27,.32)}
+
+  /* hero stage */
+  .stage{padding:.7rem .7rem 0;position:relative}
+  .deck{position:relative;width:100%;aspect-ratio:4/3.15;touch-action:pan-y;cursor:grab}
+  .deck.dragging{cursor:grabbing}
+  .card{
+    position:absolute;inset:0;border-radius:var(--radius);overflow:hidden;
+    background:linear-gradient(150deg,#2a1a10,#150e09);
+    border:1px solid #55402f;
+    box-shadow:0 20px 44px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.05);
+    opacity:1;transform:none;
+    transition:transform .58s cubic-bezier(.16,1,.3,1),opacity .4s ease;
+    will-change:transform,opacity;
+  }
+  .card-media{position:absolute;inset:0}
+  .card-media img{
+    width:100%;height:100%;object-fit:cover;display:block;
+    transform:scale(1.06);
+    transition:transform 1.5s cubic-bezier(.16,1,.3,1);
+    user-select:none;-webkit-user-drag:none;
+  }
+  .card.is-in .card-media img{transform:scale(1)}
+  .card::after{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:
+      linear-gradient(to top,rgba(9,6,4,.94) 0%,rgba(9,6,4,.55) 34%,rgba(9,6,4,.06) 62%,rgba(9,6,4,.28) 100%);
+  }
+  .card-badge{
+    position:absolute;top:12px;inset-inline-start:50%;transform:translateX(50%);
+    width:56px;height:56px;border-radius:50%;overflow:hidden;z-index:3;
+    background:#120c08;border:1px solid rgba(242,106,27,.45);
+    box-shadow:0 8px 20px rgba(0,0,0,.5);
+    display:grid;place-items:center;
+  }
+  .card-badge img{width:112%;height:auto;mix-blend-mode:lighten;display:block}
+  .card-info{
+    position:absolute;inset-inline:0;bottom:0;z-index:2;
+    padding:.9rem 1rem 1rem;display:flex;flex-direction:column;gap:.15rem;
+  }
+  .card-cat{margin:0;font-size:.66rem;font-weight:800;color:var(--orange);letter-spacing:.02em}
+  .card-name{margin:0;font-size:1.42rem;font-weight:900;line-height:1.15;text-shadow:0 2px 14px rgba(0,0,0,.6)}
+  .card-prices{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.4rem}
+  .price{
+    display:flex;align-items:baseline;gap:.3rem;
+    background:rgba(16,12,9,.72);border:1px solid rgba(242,106,27,.42);
+    border-radius:999px;padding:.24rem .6rem;backdrop-filter:blur(6px);
+  }
+  .price i{font-style:normal;font-size:.58rem;font-weight:800;color:var(--muted)}
+  .price b{font-size:.9rem;font-weight:900;color:#ffd9b8}
+  .price span{font-size:.6rem;font-weight:800;color:var(--muted)}
+  .card-add{
+    position:absolute;z-index:4;bottom:1rem;inset-inline-end:1rem;
+    width:46px;height:46px;border-radius:50%;border:0;cursor:pointer;
+    background:linear-gradient(135deg,var(--orange),var(--orange2));color:#fff;
+    font-size:1.35rem;font-weight:700;line-height:1;display:grid;place-items:center;
+    box-shadow:0 10px 24px rgba(242,106,27,.42);
+    transition:transform .18s ease;
+  }
+  .card-add:active{transform:scale(.9)}
+  /* card motion */
+  .card.enter-next{transform:translate3d(38%,0,0) rotate(4.5deg) scale(.86);opacity:0}
+  .card.enter-prev{transform:translate3d(-38%,0,0) rotate(-4.5deg) scale(.86);opacity:0}
+  .card.leave-next{transform:translate3d(-42%,0,0) rotate(-5deg) scale(.9);opacity:0}
+  .card.leave-prev{transform:translate3d(42%,0,0) rotate(5deg) scale(.9);opacity:0}
+  /* text inside a card eases in a beat after the card lands */
+  .card-info > *{opacity:0;transform:translateY(12px);transition:opacity .42s ease,transform .5s cubic-bezier(.16,1,.3,1)}
+  .card.is-in .card-info > *{opacity:1;transform:none}
+  .card.is-in .card-info > *:nth-child(2){transition-delay:.06s}
+  .card.is-in .card-info > *:nth-child(3){transition-delay:.12s}
+  .card.is-in .card-badge{animation:badgeIn .55s cubic-bezier(.16,1,.3,1) both}
+  @keyframes badgeIn{from{opacity:0;transform:translateX(50%) scale(.7)}to{opacity:1;transform:translateX(50%) scale(1)}}
+
+  /* filmstrip */
+  .strip{display:flex;gap:.45rem;overflow-x:auto;padding:.6rem .7rem .2rem;scrollbar-width:none;scroll-behavior:smooth}
+  .strip::-webkit-scrollbar{display:none}
+  .thumb{
+    flex:0 0 auto;width:46px;height:46px;border-radius:14px;overflow:hidden;padding:0;cursor:pointer;
+    border:1px solid var(--line);background:#1b1310;position:relative;
+    transition:transform .22s cubic-bezier(.16,1,.3,1),border-color .2s ease,box-shadow .2s ease;
+  }
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block;opacity:.72;transition:opacity .2s ease}
+  .thumb[aria-current="true"]{border-color:var(--orange);box-shadow:0 0 0 2px rgba(242,106,27,.28);transform:translateY(-2px)}
+  .thumb[aria-current="true"] img{opacity:1}
+  .thumb:active{transform:scale(.94)}
+
+  .progress{height:2px;margin:.55rem .7rem 0;border-radius:2px;background:rgba(74,55,41,.65);overflow:hidden}
+  .progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--orange),#ffb066);border-radius:2px}
+  .progress i.run{animation:fill var(--dur,3600ms) linear forwards}
+  @keyframes fill{from{width:0}to{width:100%}}
+
+  /* explore list */
+  .explore{padding:.9rem .7rem 0}
+  .explore-hd{display:flex;align-items:flex-end;justify-content:space-between;gap:.6rem;margin-bottom:.5rem}
+  .explore-hd h2{margin:0;font-size:.95rem;font-weight:900}
+  .explore-hd h2 span{color:var(--orange)}
+  .explore-hd p{margin:0;font-size:.58rem;font-weight:700;color:var(--dim)}
+  .rows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.45rem}
+  .row{
+    display:flex;align-items:center;gap:.6rem;
+    background:var(--paper);border:1px solid rgba(74,55,41,.9);border-radius:16px;
+    padding:.45rem .55rem;
+    opacity:0;transform:translateY(12px);
+    transition:opacity .4s ease,transform .5s cubic-bezier(.16,1,.3,1),border-color .2s ease,background .2s ease;
+  }
+  .row.in{opacity:1;transform:none}
+  .row.spot{border-color:rgba(242,106,27,.65);background:#2a1a10}
+  .row-thumb{width:48px;height:48px;border-radius:12px;overflow:hidden;flex:none;padding:0;border:1px solid var(--line);background:#120c08;cursor:pointer}
+  .row-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .row-txt{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.2}
+  .row-txt b{font-size:.85rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row-txt span{font-size:.6rem;font-weight:700;color:var(--dim)}
+  .row-price{display:flex;align-items:baseline;gap:.2rem;flex:none}
+  .row-price b{font-size:.92rem;font-weight:900;color:#ffd9b8}
+  .row-price span{font-size:.58rem;font-weight:700;color:var(--muted)}
+  .row-add{
+    width:34px;height:34px;flex:none;border-radius:11px;border:1px solid rgba(242,106,27,.5);
+    background:rgba(242,106,27,.14);color:var(--orange);font-size:1.05rem;font-weight:800;line-height:1;
+    display:grid;place-items:center;cursor:pointer;font-family:inherit;
+    transition:transform .18s ease,background .2s ease,color .2s ease;
+  }
+  .row-add:active{transform:scale(.88)}
+  .row-add.done{background:var(--orange);border-color:var(--orange);color:#fff}
+
+  /* bottom bar */
+  .bar{
+    position:fixed;inset-inline:0;bottom:0;z-index:35;
+    max-width:480px;margin:0 auto;
+    padding:.5rem .7rem calc(.5rem + env(safe-area-inset-bottom,0px));
+    background:linear-gradient(to top,rgba(16,12,9,.98),rgba(16,12,9,.86));
+    border-top:1px solid rgba(74,55,41,.8);
+    display:flex;align-items:center;gap:.6rem;
+    backdrop-filter:blur(10px);
+  }
+  .bar-total{display:flex;flex-direction:column;line-height:1.1;min-width:0;flex:1}
+  .bar-total span{font-size:.58rem;font-weight:700;color:var(--dim)}
+  .bar-total b{font-size:1rem;font-weight:900;color:#ffd9b8}
+  .bar-note{
+    flex:none;display:flex;align-items:center;gap:.35rem;
+    background:rgba(242,106,27,.13);border:1px solid rgba(242,106,27,.4);
+    color:#f7c9a3;border-radius:999px;padding:.42rem .75rem;font-size:.62rem;font-weight:800;
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    .card,.card-media img,.card-info > *,.row,.thumb{transition:none!important;animation:none!important}
+    .card-info > *{opacity:1;transform:none}
+  }
+</style>
+</head>
+<body>
+<div class="pv-wrap">
+
+  <div class="pv-note"><b>معاينة</b> تصميم حركة المنيو — مش منشور على الموقع</div>
+
+  <header class="hdr">
+    <div class="hdr-row">
+      <img class="logo" src="logo-3d.jpg" alt="SASCOFFE">
+      <div class="hdr-titles"><b>المنيو</b><span>PLAY MODE ON</span></div>
+      <button class="cart-pill" id="cartPill" type="button" aria-label="عدد الأصناف في السلة">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 10.2a2 2 0 0 0 2 1.6h7.2a2 2 0 0 0 2-1.6L20 8H6"/><circle cx="10" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/></svg>
+        <span id="cartCount">0</span>
+      </button>
+    </div>
+    <nav class="chips" id="chips" aria-label="أقسام المنيو"></nav>
+  </header>
+
+  <main>
+    <section class="stage" aria-label="عرض المشروبات">
+      <div class="deck" id="deck"></div>
+    </section>
+
+    <div class="strip" id="strip" role="tablist" aria-label="باقي مشروبات القسم"></div>
+    <div class="progress" aria-hidden="true"><i id="bar"></i></div>
+
+    <section class="explore">
+      <div class="explore-hd">
+        <h2 id="exploreTitle">استكشف <span></span></h2>
+        <p>كل الأسعار بالجنيه المصري</p>
+      </div>
+      <ul class="rows" id="rows"></ul>
+    </section>
+  </main>
+
+  <div class="bar">
+    <div class="bar-total"><span>الإجمالي</span><b id="total">0 ج.م</b></div>
+    <div class="bar-note">معاينة — الأوردر مش متفعّل هنا</div>
+  </div>
+</div>
+
+<script>
+const ITEMS = [{"id":1,"name":"فانيليا","cat":"ميلك شيك","price":60,"img":"manus-storage/gen/ms-vanilla.webp","variants":[]},{"id":2,"name":"شوكولاتة","cat":"ميلك شيك","price":65,"img":"manus-storage/gen/ms-chocolate.webp","variants":[]},{"id":3,"name":"فراولة","cat":"ميلك شيك","price":65,"img":"manus-storage/gen/ms-strawberry.webp","variants":[]},{"id":4,"name":"مانجو","cat":"ميلك شيك","price":65,"img":"manus-storage/gen/ms-mango.webp","variants":[]},{"id":5,"name":"أوريو","cat":"ميلك شيك","price":75,"img":"manus-storage/gen/ms-oreo.webp","variants":[]},{"id":6,"name":"لوتس","cat":"ميلك شيك","price":80,"img":"assets/cups/lotus-shake.webp","variants":[]},{"id":7,"name":"كراميل","cat":"ميلك شيك","price":70,"img":"manus-storage/thumbs/6yi3O1JMtlFRfEUQJMOEBO/image-2.webp","variants":[]},{"id":8,"name":"نوتيلا","cat":"ميلك شيك","price":85,"img":"assets/cups/nutella-shake.webp","variants":[]},{"id":9,"name":"فرابتشيتو","cat":"فرابيه","price":75,"img":"assets/cups/frappe-classic.webp","variants":[]},{"id":10,"name":"فرابيه قهوة","cat":"فرابيه","price":75,"img":"assets/cups/frappe-coffee.webp","variants":[]},{"id":11,"name":"فرابيه شوكولاتة","cat":"فرابيه","price":80,"img":"manus-storage/thumbs/jiBb513G47iy5SLxzsAfMQ/image-1.webp","variants":[]},{"id":12,"name":"فرابيه كراميل","cat":"فرابيه","price":80,"img":"assets/cups/frappe-caramel.webp","variants":[]},{"id":13,"name":"فرابيه أوريو","cat":"فرابيه","price":85,"img":"manus-storage/thumbs/jiBb513G47iy5SLxzsAfMQ/image-3.webp","variants":[]},{"id":14,"name":"فرابيه لوتس","cat":"فرابيه","price":90,"img":"assets/cups/frappe-lotus.webp","variants":[]},{"id":15,"name":"موهيتو كلاسيك","cat":"موهيتو","price":55,"img":"assets/cups/mojito-classic.webp","variants":[]},{"id":16,"name":"موهيتو بلو بيري","cat":"موهيتو","price":65,"img":"manus-storage/thumbs/U3wDGh6Y4Gxm5F1zhtgvny/image-1.webp","variants":[]},{"id":17,"name":"موهيتو فراولة","cat":"موهيتو","price":65,"img":"assets/cups/mojito-strawberry.webp","variants":[]},{"id":18,"name":"موهيتو باشون فروت","cat":"موهيتو","price":70,"img":"assets/cups/mojito-passion.webp","variants":[]},{"id":19,"name":"موهيتو مانجو","cat":"موهيتو","price":65,"img":"assets/cups/mojito-mango.webp","variants":[]},{"id":20,"name":"موهيتو كيوي","cat":"موهيتو","price":70,"img":"assets/cups/mojito-kiwi.webp","variants":[]},{"id":21,"name":"موهيتو ميكس بيري","cat":"موهيتو","price":75,"img":"assets/cups/mojito-mixberry.webp","variants":[]},{"id":22,"name":"برتقال","cat":"عصائر","price":50,"img":"assets/juice/orange.webp","variants":[]},{"id":23,"name":"ليمون","cat":"عصائر","price":40,"img":"assets/juice/lemon.webp","variants":[]},{"id":24,"name":"ليمون نعناع","cat":"عصائر","price":45,"img":"assets/juice/lemon-mint.webp","variants":[]},{"id":25,"name":"جوافة","cat":"عصائر","price":50,"img":"assets/juice/guava.webp","variants":[]},{"id":26,"name":"فراولة","cat":"عصائر","price":50,"img":"assets/juice/strawberry.webp","variants":[]},{"id":27,"name":"مانجو","cat":"عصائر","price":50,"img":"assets/juice/mango.webp","variants":[]},{"id":28,"name":"موز باللبن","cat":"عصائر","price":50,"img":"assets/juice/banana-milk.webp","variants":[]},{"id":29,"name":"أفوكادو","cat":"عصائر","price":100,"img":"assets/juice/avocado.webp","variants":[]},{"id":30,"name":"آيس أمريكانو","cat":"مشروبات مثلجة","price":55,"img":"manus-storage/thumbs/3IswXydCxM7w8QudJpJWqX/image-5.webp","variants":[]},{"id":31,"name":"آيس لاتيه","cat":"مشروبات مثلجة","price":70,"img":"assets/cups/iced-latte.webp","variants":[]},{"id":32,"name":"آيس موكا","cat":"مشروبات مثلجة","price":75,"img":"assets/cups/iced-mocha.webp","variants":[]},{"id":33,"name":"آيس سبانيش لاتيه","cat":"مشروبات مثلجة","price":85,"img":"assets/cups/iced-spanish.webp","variants":[]},{"id":34,"name":"آيس كراميل لاتيه","cat":"مشروبات مثلجة","price":85,"img":"assets/cups/iced-caramel.webp","variants":[]},{"id":35,"name":"آيس فانيليا لاتيه","cat":"مشروبات مثلجة","price":80,"img":"assets/cups/iced-vanilla.webp","variants":[]},{"id":36,"name":"آيس وايت موكا","cat":"مشروبات مثلجة","price":85,"img":"manus-storage/gen/iced-white-mocha.webp","variants":[]},{"id":37,"name":"إسبريسو سنجل","cat":"إسبريسو وقهوة","price":35,"img":"manus-storage/gen/esp-single.webp","variants":[]},{"id":38,"name":"إسبريسو دبل","cat":"إسبريسو وقهوة","price":50,"img":"manus-storage/gen/esp-double.webp","variants":[]},{"id":39,"name":"أمريكانو","cat":"إسبريسو وقهوة","price":50,"img":"manus-storage/gen/americano.webp","variants":[]},{"id":40,"name":"كابتشينو","cat":"إسبريسو وقهوة","price":60,"img":"manus-storage/gen/cappuccino.webp","variants":[]},{"id":41,"name":"لاتيه","cat":"إسبريسو وقهوة","price":65,"img":"manus-storage/gen/latte.webp","variants":[]},{"id":42,"name":"موكا","cat":"إسبريسو وقهوة","price":70,"img":"manus-storage/gen/mocha.webp","variants":[]},{"id":43,"name":"فلات وايت","cat":"إسبريسو وقهوة","price":65,"img":"manus-storage/gen/flat-white.webp","variants":[]},{"id":44,"name":"سبانيش لاتيه","cat":"إسبريسو وقهوة","price":75,"img":"manus-storage/gen/spanish-latte.webp","variants":[]},{"id":45,"name":"كراميل ماكياتو","cat":"إسبريسو وقهوة","price":80,"img":"manus-storage/gen/caramel-macchiato.webp","variants":[]},{"id":46,"name":"شاي","cat":"مشروبات ساخنة","price":20,"img":"assets/cups/tea.webp","variants":[]},{"id":47,"name":"ينسون / نعناع","cat":"مشروبات ساخنة","price":20,"img":"manus-storage/gen/anise-mint.webp","variants":[]},{"id":48,"name":"صيدلية","cat":"مشروبات ساخنة","price":25,"img":"manus-storage/gen/saidalia.webp","variants":[]},{"id":49,"name":"هوت سيدر","cat":"مشروبات ساخنة","price":45,"img":"manus-storage/gen/hot-cider.webp","variants":[]},{"id":50,"name":"سحلب","cat":"مشروبات ساخنة","price":45,"img":"manus-storage/gen/sahlab.webp","variants":[]},{"id":51,"name":"هوت شوكليت","cat":"مشروبات ساخنة","price":55,"img":"manus-storage/gen/hot-chocolate.webp","variants":[["الفئة الأولى",55],["الفئة الثانية",40]]},{"id":52,"name":"نسكافيه","cat":"مشروبات ساخنة","price":40,"img":"manus-storage/gen/nescafe.webp","variants":[]},{"id":53,"name":"قهوة تركي سنجل","cat":"مشروبات ساخنة","price":25,"img":"manus-storage/gen/turkish-single.webp","variants":[]},{"id":54,"name":"تركي دبل","cat":"مشروبات ساخنة","price":40,"img":"manus-storage/gen/turkish-double.webp","variants":[]},{"id":55,"name":"فرنساوي","cat":"مشروبات ساخنة","price":40,"img":"manus-storage/gen/french.webp","variants":[]},{"id":56,"name":"بندق","cat":"مشروبات ساخنة","price":45,"img":"manus-storage/gen/hazelnut.webp","variants":[]},{"id":57,"name":"مياه صغيرة","cat":"مياه ومشروبات","price":10,"img":"manus-storage/gen/water-small.webp","variants":[]},{"id":58,"name":"مياه كبيرة","cat":"مياه ومشروبات","price":20,"img":"manus-storage/gen/water-large.webp","variants":[]},{"id":59,"name":"مشروبات طاقة","cat":"مياه ومشروبات","price":100,"img":"manus-storage/gen/energy-drink.webp","variants":[["الفئة الأولى",100],["الفئة الثانية",45]]},{"id":60,"name":"مياه غازية","cat":"مياه ومشروبات","price":35,"img":"manus-storage/gen/soda.webp","variants":[]}];
+const CATS = [...new Set(ITEMS.map(i => i.cat))];
+const DUR = 3600;
+
+const deck = document.getElementById('deck');
+const strip = document.getElementById('strip');
+const rowsEl = document.getElementById('rows');
+const chipsEl = document.getElementById('chips');
+const barEl = document.getElementById('bar');
+const exploreTitle = document.getElementById('exploreTitle');
+const cartCountEl = document.getElementById('cartCount');
+const cartPill = document.getElementById('cartPill');
+const totalEl = document.getElementById('total');
+
+let cat = CATS[0];
+let list = [];
+let idx = 0;
+let cart = 0;
+let total = 0;
+let timer = null;
+let busy = false;
+let paused = false;
+
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function money(n){ return n.toLocaleString('en-US') + ' ج.م'; }
+
+function priceHTML(it){
+  if (it.variants && it.variants.length){
+    return it.variants.map(v => `<div class="price"><i>${v[0]}</i><b>${v[1]}</b><span>ج.م</span></div>`).join('');
+  }
+  return `<div class="price"><b>${it.price}</b><span>ج.م</span></div>`;
+}
+
+function cardEl(it){
+  const el = document.createElement('article');
+  el.className = 'card';
+  el.dataset.id = it.id;
+  el.innerHTML = `
+    <div class="card-media"><img src="${it.img}" alt="${it.name}" draggable="false"></div>
+    <div class="card-badge"><img src="logo-3d.jpg" alt="SASCOFFE"></div>
+    <div class="card-info">
+      <p class="card-cat">${it.cat}</p>
+      <h2 class="card-name">${it.name}</h2>
+      <div class="card-prices">${priceHTML(it)}</div>
+    </div>
+    <button class="card-add" type="button" aria-label="أضف ${it.name} للسلة" data-add="${it.id}">＋</button>`;
+  return el;
+}
+
+function setChips(){
+  chipsEl.innerHTML = CATS.map(c =>
+    `<button class="chip" type="button" data-cat="${c}" aria-pressed="${c === cat}">${c}</button>`).join('');
+}
+
+function buildStrip(){
+  strip.innerHTML = list.map((it, i) =>
+    `<button class="thumb" type="button" role="tab" data-i="${i}" aria-current="${i === idx}" aria-label="${it.name}">
+       <img src="${it.img}" alt="" loading="lazy">
+     </button>`).join('');
+}
+
+function syncStrip(){
+  [...strip.children].forEach((b, i) => b.setAttribute('aria-current', String(i === idx)));
+  const active = strip.children[idx];
+  if (active) active.scrollIntoView({inline:'center', block:'nearest', behavior: reduceMotion ? 'auto' : 'smooth'});
+}
+
+function buildRows(){
+  rowsEl.innerHTML = list.map((it, i) => {
+    const price = it.variants && it.variants.length
+      ? `من ${Math.min(...it.variants.map(v => v[1]))}`
+      : it.price;
+    return `<li class="row" data-i="${i}">
+      <button class="row-thumb" type="button" data-open="${i}" aria-label="اعرض ${it.name} في الكارت">
+        <img src="${it.img}" alt="" loading="lazy">
+      </button>
+      <div class="row-txt"><b>${it.name}</b><span>${it.cat}</span></div>
+      <div class="row-price"><b>${price}</b><span>ج.م</span></div>
+      <button class="row-add" type="button" data-add="${it.id}" aria-label="أضف ${it.name} للسلة">＋</button>
+    </li>`;
+  }).join('');
+
+  const rows = [...rowsEl.children];
+  rows.forEach((r, i) => {
+    if (reduceMotion){ r.classList.add('in'); return; }
+    setTimeout(() => r.classList.add('in'), 40 + i * 45);
+  });
+}
+
+function markRow(){
+  [...rowsEl.children].forEach((r, i) => r.classList.toggle('spot', i === idx));
+}
+
+/* ---- the swap ---- */
+function show(nextIdx, dir){
+  if (busy || nextIdx === idx || nextIdx < 0 || nextIdx >= list.length) return;
+  busy = true;
+  const it = list[nextIdx];
+  const out = deck.querySelector('.card.is-in');
+  const incoming = cardEl(it);
+  incoming.classList.add(dir > 0 ? 'enter-next' : 'enter-prev');
+  deck.appendChild(incoming);
+
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      incoming.classList.remove('enter-next', 'enter-prev');
+      incoming.classList.add('is-in');
+      if (out){
+        out.classList.remove('is-in');
+        out.classList.add(dir > 0 ? 'leave-next' : 'leave-prev');
+        setTimeout(() => out.remove(), 640);
+      }
+    });
+  });
+
+  idx = nextIdx;
+  syncStrip();
+  markRow();
+  setTimeout(() => { busy = false; }, 420);
+  restartTimer();
+}
+
+function next(){ show((idx + 1) % list.length, 1); }
+function prev(){ show((idx - 1 + list.length) % list.length, -1); }
+
+function restartTimer(){
+  clearTimeout(timer);
+  barEl.classList.remove('run');
+  if (reduceMotion || paused) return;
+  barEl.style.setProperty('--dur', DUR + 'ms');
+  void barEl.offsetWidth;
+  barEl.classList.add('run');
+  timer = setTimeout(next, DUR);
+}
+
+function setCat(c, keepIdx){
+  cat = c;
+  list = ITEMS.filter(i => i.cat === cat);
+  idx = 0;
+  deck.innerHTML = '';
+  const first = cardEl(list[0]);
+  deck.appendChild(first);
+  requestAnimationFrame(() => requestAnimationFrame(() => first.classList.add('is-in')));
+  setChips();
+  buildStrip();
+  syncStrip();
+  buildRows();
+  markRow();
+  exploreTitle.innerHTML = `استكشف <span>${cat}</span>`;
+  restartTimer();
+}
+
+function addToCart(id){
+  const it = ITEMS.find(i => i.id === Number(id));
+  if (!it) return;
+  cart += 1;
+  total += it.variants && it.variants.length ? Math.min(...it.variants.map(v => v[1])) : it.price;
+  cartCountEl.textContent = cart;
+  totalEl.textContent = money(total);
+  cartPill.classList.add('bump');
+  setTimeout(() => cartPill.classList.remove('bump'), 220);
+}
+
+/* ---- events ---- */
+chipsEl.addEventListener('click', e => {
+  const b = e.target.closest('[data-cat]');
+  if (!b || b.dataset.cat === cat) return;
+  setCat(b.dataset.cat);
+});
+
+strip.addEventListener('click', e => {
+  const b = e.target.closest('[data-i]');
+  if (!b) return;
+  const i = Number(b.dataset.i);
+  show(i, i > idx ? 1 : -1);
+});
+
+rowsEl.addEventListener('click', e => {
+  const add = e.target.closest('[data-add]');
+  if (add){
+    addToCart(add.dataset.add);
+    add.classList.add('done');
+    add.textContent = '✓';
+    setTimeout(() => { add.classList.remove('done'); add.textContent = '＋'; }, 700);
+    return;
+  }
+  const open = e.target.closest('[data-open]');
+  if (open){
+    const i = Number(open.dataset.open);
+    show(i, i > idx ? 1 : -1);
+  }
+});
+
+deck.addEventListener('click', e => {
+  const add = e.target.closest('[data-add]');
+  if (add) addToCart(add.dataset.add);
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft') next();
+  if (e.key === 'ArrowRight') prev();
+});
+
+/* drag / swipe */
+let startX = null, dx = 0;
+deck.addEventListener('pointerdown', e => {
+  startX = e.clientX; dx = 0;
+  paused = true; clearTimeout(timer); barEl.classList.remove('run');
+  deck.classList.add('dragging');
+});
+window.addEventListener('pointermove', e => {
+  if (startX === null) return;
+  dx = e.clientX - startX;
+  const card = deck.querySelector('.card.is-in');
+  if (card && !reduceMotion){
+    const damp = Math.max(-120, Math.min(120, dx));
+    card.style.transform = `translate3d(${damp}px,0,0) rotate(${damp * 0.012}deg)`;
+  }
+});
+window.addEventListener('pointerup', () => {
+  if (startX === null) return;
+  const card = deck.querySelector('.card.is-in');
+  if (card) card.style.transform = '';
+  deck.classList.remove('dragging');
+  if (Math.abs(dx) > 55){ dx < 0 ? next() : prev(); }
+  startX = null; dx = 0;
+  setTimeout(() => { paused = false; restartTimer(); }, 240);
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden){ clearTimeout(timer); barEl.classList.remove('run'); }
+  else restartTimer();
+});
+
+setCat(CATS[0]);
+</script>
+</body>
+</html>
