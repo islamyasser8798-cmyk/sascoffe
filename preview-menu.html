@@ -23,9 +23,12 @@
       radial-gradient(1200px 600px at 50% -10%,rgba(242,106,27,.13),transparent 60%),
       var(--bg);
     color:var(--ink); color-scheme:dark;
-    min-height:100dvh;
+    min-height:100dvh; overflow-x:hidden;
   }
-  .pv-wrap{max-width:480px;margin:0 auto;padding-bottom:96px;min-height:100dvh;position:relative}
+  .pv-wrap{max-width:480px;margin:0 auto;padding-bottom:96px;min-height:100dvh;position:relative;overflow-x:clip}
+  @media (min-width:560px){
+    .pv-wrap{border-inline:1px solid #241a13;box-shadow:0 0 70px rgba(0,0,0,.65)}
+  }
 
   /* preview ribbon */
   .pv-note{
@@ -347,6 +350,13 @@ function markRow(){
 }
 
 /* ---- the swap ---- */
+function preload(i){
+  const it = list[i];
+  if (!it) return;
+  const img = new Image();
+  img.src = it.img;
+}
+
 function show(nextIdx, dir){
   if (busy || nextIdx === idx || nextIdx < 0 || nextIdx >= list.length) return;
   busy = true;
@@ -371,6 +381,7 @@ function show(nextIdx, dir){
   idx = nextIdx;
   syncStrip();
   markRow();
+  preload(idx + 1); preload(idx + 2);
   setTimeout(() => { busy = false; }, 420);
   restartTimer();
 }
@@ -402,6 +413,7 @@ function setCat(c, keepIdx){
   buildRows();
   markRow();
   exploreTitle.innerHTML = `استكشف <span>${cat}</span>`;
+  preload(1); preload(2);
   restartTimer();
 }
 
