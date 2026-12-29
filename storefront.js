@@ -149,9 +149,23 @@ function renderFilters(){
   $("#filters").innerHTML = cats.map(c =>
     `<button type="button" data-category="${escapeHtml(c)}" aria-pressed="${c===activeCat}" class="cat-tile ${c===activeCat?'active':''}">${CAT_ICONS[c] || CAT_FALLBACK}<span>${escapeHtml(c)}</span></button>`).join("");
 }
+function scrollToMenu(){
+  const menu = document.getElementById("menu");
+  if (!menu) return;
+  const header = document.querySelector("header");
+  const headerH = header ? header.getBoundingClientRect().height : 0;
+  const top = menu.getBoundingClientRect().top + window.scrollY - headerH - 12;
+  try { window.scrollTo({ top: Math.max(0, top), behavior: "smooth" }); }
+  catch (err) { window.scrollTo(0, Math.max(0, top)); }
+}
 $("#filters").addEventListener("click", e => {
   const button = e.target.closest("[data-category]");
-  if (button) { if (favOnly) window.toggleFavFilter(false); setCat(button.dataset.category); }
+  if (button) {
+    if (favOnly) window.toggleFavFilter(false);
+    setCat(button.dataset.category);
+    requestAnimationFrame(scrollToMenu);
+    setTimeout(scrollToMenu, 260);
+  }
 });
 $("#grid").addEventListener("click", e => {
   const fav = e.target.closest("[data-fav]");
