@@ -68,6 +68,9 @@
   .payment-detail-value{font-size:.95rem;font-weight:800}
   .hero-ad{position:relative;border-radius:1rem;overflow:hidden;background:#000;border:1px solid #4a3729;box-shadow:0 10px 26px rgba(0,0,0,.45)}
   .hero-ad-video{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#000}
+  .hero-ad-frame{position:relative;width:100%;aspect-ratio:16/9;background:#000;overflow:hidden}
+  .hero-ad-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+  @media(max-width:640px){.hero-ad-frame{aspect-ratio:16/9}}
   .hero-ad-sound{position:absolute;inset-inline-start:.55rem;top:.55rem;display:flex;align-items:center;justify-content:center;width:2.3rem;height:2.3rem;padding:0;border:1px solid rgba(255,255,255,.38);border-radius:9999px;background:rgba(0,0,0,.55);color:#fff;font-size:1rem;line-height:1;cursor:pointer;transition:background .15s ease,transform .15s ease}
   .hero-ad-sound:hover{background:rgba(242,106,27,.88)}
   .hero-ad-sound:active{transform:scale(.94)}
@@ -205,7 +208,11 @@
 <!-- Ad film -->
 <section class="max-w-5xl mx-auto px-4 mt-3" aria-label="إعلان SASCOFFE">
   <div class="hero-ad">
-    <video id="heroAd" class="hero-ad-video" src="ads/ad-final.mp4" poster="ads/ad-final.jpg" autoplay muted playsinline webkit-playsinline controls preload="auto" aria-label="إعلان SASCOFFE"></video>
+    <div class="hero-ad-frame">
+      <iframe id="heroYT" title="SASCOFFE — ٣١ ديسمبر" src="https://www.youtube.com/embed/RueSt_T2_FQ?autoplay=1&mute=1&loop=1&playlist=RueSt_T2_FQ&controls=0&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&disablekb=1&fs=0&enablejsapi=1"
+        allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"
+        loading="lazy" allowfullscreen></iframe>
+    </div>
     <button id="heroAdSound" type="button" class="hero-ad-sound" aria-label="تشغيل صوت الإعلان" aria-pressed="false"><span aria-hidden="true">🔇</span></button>
   </div>
 </section>
@@ -286,6 +293,7 @@
 <div class="max-w-5xl mx-auto px-4 mt-3">
   <h2 class="font-extrabold text-orange-300 text-sm mb-2">🎬 إعلاناتنا</h2>
   <div id="adsRow" class="flex gap-3 overflow-x-auto no-scroll snap-x snap-mandatory pb-1">
+    <video class="ad-video" src="ads/ad-final.mp4" poster="ads/ad-final.jpg" muted loop playsinline preload="none" aria-label="إعلان SASCOFFE — أستاذ نياظي"></video>
     <video class="ad-video" src="ads/ad1.mp4" poster="ads/ad1.jpg" muted loop playsinline preload="none" aria-label="إعلان SASCOFFE 1"></video>
     <video class="ad-video" src="ads/ad2.mp4" poster="ads/ad2.jpg" muted loop playsinline preload="none" aria-label="إعلان SASCOFFE 2"></video>
     <video class="ad-video" src="ads/ad3.mp4" poster="ads/ad3.jpg" muted loop playsinline preload="none" aria-label="إعلان SASCOFFE 3"></video>
@@ -633,31 +641,23 @@
 
 <script>
 (function(){
-  var v=document.getElementById('heroAd'),s=document.getElementById('heroAdSound');
-  if(!v)return;
-  v.muted=true;
-  v.controls=true;
-  function play(){ if(v.ended)return; var p=v.play(); if(p&&p.catch)p.catch(function(){}); }
-  play();
-  window.addEventListener('pageshow',play);
-  window.addEventListener('load',play);
-  document.addEventListener('visibilitychange',function(){ if(!document.hidden) play(); });
+  var f=document.getElementById('heroYT'), s=document.getElementById('heroAdSound');
+  if(!f||!s) return;
+  var muted=true;
+  function cmd(func,args){ try{ f.contentWindow.postMessage(JSON.stringify({event:'command',func:func,args:args||[]}),'*'); }catch(e){} }
   function paint(){
-    if(!s)return;
-    var muted=v.muted;
     s.setAttribute('aria-pressed', muted?'false':'true');
     s.setAttribute('aria-label', muted?'تشغيل صوت الإعلان':'كتم صوت الإعلان');
     var icon=s.firstElementChild; if(icon) icon.textContent = muted?'🔇':'🔊';
   }
-  if(s){
-    s.addEventListener('click',function(){
-      if(v.muted){ v.muted=false; if(v.paused) play(); } else { v.muted=true; }
-      paint();
-    });
-    v.addEventListener('volumechange',paint);
+  function sync(){ cmd('mute'); cmd('setVolume',[0]); }
+  f.addEventListener('load',function(){ sync(); setTimeout(sync,1200); paint(); });
+  s.addEventListener('click',function(){
+    if(muted){ muted=false; cmd('unMute'); cmd('setVolume',[100]); }
+    else { muted=true; cmd('mute'); }
     paint();
-  }
-  v.addEventListener('ended',function(){ v.controls=true; });
+  });
+  paint();
 })();
 </script>
 <script src="storefront.js?v=9" defer></script>
